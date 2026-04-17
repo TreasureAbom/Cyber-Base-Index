@@ -1,0 +1,113 @@
+{
+  "theme": "dark",
+  "archetype": "Archetype 7 (Electric & Neon) combined with Retro Brutalism",
+  "design_philosophy": "A clean, strict grid structure juxtaposed with chaotic neon colors, hard shadows, and maximalist typography. This 'tactile maximalism' emphasizes high contrast, retro-gaming elements, and highly tactile interactions for an obsessive tracking experience.",
+  "colors": {
+    "background": "#050505",
+    "surface": "#111111",
+    "surface_hover": "#1A1A1A",
+    "primary": "#39FF14",
+    "primary_hover": "#32E612",
+    "secondary": "#FF00FF",
+    "accent": "#FFFF00",
+    "text_main": "#FFFFFF",
+    "text_muted": "#A1A1AA",
+    "border": "rgba(255, 255, 255, 0.15)",
+    "status": {
+      "collected": "#39FF14",
+      "uncollected": "#333333"
+    }
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Bebas Neue",
+      "body": "IBM Plex Sans",
+      "mono": "JetBrains Mono"
+    },
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl tracking-tight font-heading uppercase",
+      "h2": "text-3xl sm:text-4xl tracking-tight font-heading uppercase",
+      "h3": "text-xl sm:text-2xl font-heading uppercase",
+      "body": "text-base font-body",
+      "small": "text-sm font-mono tracking-wide uppercase",
+      "stats": "text-4xl md:text-5xl font-mono font-bold text-primary"
+    }
+  },
+  "spacing_and_layout": {
+    "container": "p-4 sm:p-8 max-w-[1800px] mx-auto",
+    "grid_system": "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6",
+    "layout_structure": "Sidebar (Left) for Filters/Search + Main Content Grid (Right) for Meme Cards",
+    "card_padding": "p-3 sm:p-4",
+    "section_spacing": "py-8 sm:py-12"
+  },
+  "components": {
+    "cards": {
+      "style": "bg-surface border-2 border-white/10 rounded-none relative overflow-hidden transition-all duration-200 flex flex-col group cursor-pointer",
+      "hover": "hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(57,255,20,0.8)] hover:border-primary",
+      "collected_state": "border-primary shadow-[0_0_15px_rgba(57,255,20,0.15)]",
+      "uncollected_state": "opacity-70 grayscale hover:grayscale-0 hover:opacity-100",
+      "image_container": "aspect-square w-full bg-black relative border-b-2 border-white/10",
+      "text_container": "p-3 flex flex-col gap-1"
+    },
+    "buttons": {
+      "primary": "bg-primary text-black font-mono font-bold uppercase px-6 py-3 border-2 border-transparent hover:bg-transparent hover:text-primary hover:border-primary hover:shadow-[4px_4px_0px_0px_rgba(57,255,20,1)] transition-all flex items-center justify-center gap-2",
+      "secondary": "bg-transparent text-white font-mono uppercase px-4 py-2 border-2 border-white/20 hover:border-secondary hover:text-secondary hover:shadow-[4px_4px_0px_0px_rgba(255,0,255,1)] transition-all"
+    },
+    "progress_bar": {
+      "container": "h-8 bg-surface border-2 border-white/20 w-full overflow-hidden relative",
+      "fill": "h-full bg-primary bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTAgNDBsNDAtNDBIMHoiIGZpbGw9IiMwMDAiIGZpbGwtb3BhY2l0eT0iLjIiLz48L3N2Zz4=')] transition-all duration-500",
+      "text": "absolute inset-0 flex items-center justify-center font-mono font-bold text-black mix-blend-difference"
+    },
+    "filters_sidebar": {
+      "style": "bg-surface/30 border-2 border-white/10 p-6 flex flex-col gap-8 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto hidden-scrollbar",
+      "group_title": "text-secondary font-mono text-sm tracking-[0.2em] mb-4"
+    },
+    "search_bar": {
+      "style": "w-full bg-black border-2 border-white/20 text-white font-mono text-lg py-3 px-4 focus:outline-none focus:border-primary focus:shadow-[4px_4px_0px_0px_rgba(57,255,20,1)] transition-all placeholder:text-white/30"
+    },
+    "checkboxes": {
+      "style": "w-5 h-5 appearance-none border-2 border-white/30 bg-transparent checked:bg-primary checked:border-primary cursor-pointer transition-colors relative before:content-[''] before:absolute before:inset-0 before:bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwb2x5bGluZSBwb2ludHM9IjIwIDYgOSAxNyA0IDEyIj48L3BvbHlsaW5lPjwvc3ZnPg==')] before:bg-no-repeat before:bg-center before:bg-[length:14px] before:opacity-0 checked:before:opacity-100"
+    }
+  },
+  "motion_and_interactions": {
+    "hover": "Hard transitions with chunky drop shadows. Avoid soft blur shadows to maintain the brutalist feel.",
+    "click": "Active states translate down slightly to simulate a physical arcade button press (active:translate-y-1 active:shadow-none active:translate-x-1).",
+    "page_load": "Staggered fade-in for the grid items."
+  },
+  "media": {
+    "images": {
+      "hero_background": {
+        "url": "https://images.unsplash.com/photo-1598804033652-7b06300a73a6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA0MTJ8MHwxfHNlYXJjaHwyfHxyZXRybyUyMGFyY2FkZSUyMGdsb3dpbmclMjBuZW9uJTIwdGV4dHVyZXxlbnwwfHx8fDE3NzY0NDM1NTd8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Neon retro arcade signage texture. Use as a masked background pattern with high blur and low opacity in the header section."
+      },
+      "meme_placeholder_1": {
+        "url": "https://images.unsplash.com/photo-1627843221135-995cc6e9f723?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHwxfHx3ZWlyZCUyMHRveSUyMGNvbG9yZnVsfGVufDB8fHx8MTc3NjQ0MzU2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Weird bird plush toy. Use as a placeholder for meme characters like 'Tralalero Tralala'."
+      },
+      "meme_placeholder_2": {
+        "url": "https://images.unsplash.com/photo-1616793999825-9073b5715adb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHw0fHx3ZWlyZCUyMHRveSUyMGNvbG9yZnVsfGVufDB8fHx8MTc3NjQ0MzU2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Pink plastic toy. Use as a placeholder for meme characters like 'Bombardiro Crocodilo'."
+      },
+      "meme_placeholder_3": {
+        "url": "https://images.unsplash.com/photo-1591948487457-49ff76c1bb5c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTZ8MHwxfHNlYXJjaHwzfHx3ZWlyZCUyMHRveSUyMGNvbG9yZnVsfGVufDB8fHx8MTc3NjQ0MzU2MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Pink and yellow toys. Use as a fallback placeholder for missing item thumbnails."
+      }
+    },
+    "icons": {
+      "library": "@phosphor-icons/react",
+      "usage": "Use bold or duotone weights. For collected state checkmarks, use the 'CheckFat' icon filled in Acid Green."
+    }
+  },
+  "accessibility": {
+    "contrast": "Ensure text over neon colors (like the progress bar) has a high contrast (use mix-blend-difference or force black text).",
+    "focus": "Use focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none for all interactive elements to support keyboard navigation."
+  },
+  "instructions_to_main_agent": [
+    "Load 'Bebas Neue', 'IBM Plex Sans', and 'JetBrains Mono' from Google Fonts in index.css.",
+    "Implement the layout with CSS Grid. The Sidebar should take 1 column on large screens, while the content takes the remaining columns (e.g. `grid-cols-1 lg:grid-cols-4`).",
+    "For the collection cards, apply the grayscale and opacity filters when uncollected. The click action on the card should instantly toggle collection state without a modal.",
+    "Add a global background noise or a subtle repeating grid pattern using Tailwind to reinforce the gaming aesthetic.",
+    "Avoid Shadcn UI components for the main layout and cards to keep the brutalist, non-rounded styling. You can use Shadcn for standard dropdowns or auth forms if needed, but strip out the rounded corners (`rounded-none`).",
+    "CRITICAL: Add `data-testid` attributes to all filter inputs, search bars, toggle buttons, and individual meme cards."
+  ]
+}
