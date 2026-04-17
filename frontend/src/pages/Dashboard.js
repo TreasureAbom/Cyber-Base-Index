@@ -108,6 +108,7 @@ function ProgressBar({ collected, total }) {
 // Collection Card Component
 function CollectionCard({ item, isCollected, onToggle, index }) {
   const rarityConfig = RARITY_CONFIG[item.rarity] || RARITY_CONFIG.common;
+  const [imgError, setImgError] = useState(false);
   
   return (
     <div
@@ -131,9 +132,20 @@ function CollectionCard({ item, isCollected, onToggle, index }) {
         </div>
       )}
       
-      {/* Rarity-based placeholder image */}
+      {/* Character image or placeholder */}
       <div className="aspect-square w-full bg-black relative border-b-2 border-white/10 overflow-hidden">
-        <RarityPlaceholder rarity={item.rarity} name={item.name} />
+        {item.image_url && !imgError ? (
+          <img 
+            src={`${API}/images/${item.id}`}
+            alt={item.name}
+            className="w-full h-full object-contain"
+            loading="lazy"
+            onError={() => setImgError(true)}
+            data-testid={`card-image-${item.id}`}
+          />
+        ) : (
+          <RarityPlaceholder rarity={item.rarity} name={item.name} />
+        )}
         {/* Source badge */}
         <div className={`absolute bottom-2 left-2 px-2 py-1 text-xs font-mono uppercase ${
           item.source === 'Obtainable' ? 'bg-[#39FF14] text-black' : 'bg-[#FF00FF] text-white'

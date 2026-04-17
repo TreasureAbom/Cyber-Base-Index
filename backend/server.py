@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
+from fastapi.responses import StreamingResponse
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from bson import ObjectId
@@ -10,6 +11,8 @@ import logging
 import bcrypt
 import jwt
 import secrets
+import httpx
+import asyncio
 from datetime import datetime, timezone, timedelta
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
@@ -96,6 +99,7 @@ class BrainrotItem(BaseModel):
     acquisition_method: Optional[str] = None
     category: str
     rarity: str
+    image_url: Optional[str] = None
 
 class CollectionToggle(BaseModel):
     brainrot_id: str
@@ -257,6 +261,47 @@ async def toggle_collected(data: CollectionToggle, request: Request):
     
     total = await db.brainrots.count_documents({})
     return {"action": action, "collected_ids": collected, "total": total, "collected_count": len(collected)}
+
+# Image proxy to bypass Fandom hotlink protection
+_image_cache = {}
+_http_client = None
+
+async def get_http_client():
+    global _http_client
+    if _http_client is None:
+        _http_client = httpx.AsyncClient(timeout=15.0, follow_redirects=True)
+    return _http_client
+
+@api_router.get("/images/{brainrot_id}")
+async def proxy_image(brainrot_id: str):
+    # Check memory cache
+    if brainrot_id in _image_cache:
+        data, content_type = _image_cache[brainrot_id]
+        return Response(content=data, media_type=content_type, headers={"Cache-Control": "public, max-age=86400"})
+    
+    # Look up the brainrot's image URL from DB
+    brainrot = await db.brainrots.find_one({"id": brainrot_id}, {"_id": 0, "image_url": 1})
+    if not brainrot or not brainrot.get("image_url"):
+        raise HTTPException(status_code=404, detail="Image not found")
+    
+    image_url = brainrot["image_url"]
+    
+    try:
+        client = await get_http_client()
+        resp = await client.get(image_url, headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code != 200:
+            raise HTTPException(status_code=404, detail="Image fetch failed")
+        
+        content_type = resp.headers.get("content-type", "image/png")
+        data = resp.content
+        
+        # Cache in memory (limit to ~50MB total)
+        if len(_image_cache) < 250:
+            _image_cache[brainrot_id] = (data, content_type)
+        
+        return Response(content=data, media_type=content_type, headers={"Cache-Control": "public, max-age=86400"})
+    except httpx.RequestError:
+        raise HTTPException(status_code=502, detail="Failed to fetch image")
 
 # Include routers
 api_router.include_router(auth_router)
@@ -533,21 +578,28 @@ def categorize_brainrot(item):
 
 async def seed_brainrots():
     """Seed brainrot collection - always refresh"""
+    from brainrot_images import BRAINROT_IMAGE_MAP
     # Clear existing and reseed
     await db.brainrots.delete_many({})
     brainrots_to_insert = []
+    matched = 0
     for i, item in enumerate(BRAINROT_DATA):
+        raw_url = BRAINROT_IMAGE_MAP.get(item["name"])
+        image_url = f"{raw_url}/revision/latest?cb=20250101000000" if raw_url else None
+        if image_url:
+            matched += 1
         brainrot = {
             "id": f"brainrot_{i+1}",
             "name": item["name"],
             "source": item["source"],
             "acquisition_method": item["acquisition_method"],
             "category": categorize_brainrot(item),
-            "rarity": item["rarity"]
+            "rarity": item["rarity"],
+            "image_url": image_url
         }
         brainrots_to_insert.append(brainrot)
     await db.brainrots.insert_many(brainrots_to_insert)
-    logger.info(f"Seeded {len(brainrots_to_insert)} brainrots")
+    logger.info(f"Seeded {len(brainrots_to_insert)} brainrots ({matched} with images)")
 
 async def seed_admin():
     """Seed admin user if not exists"""

@@ -307,6 +307,56 @@ class TestProgress:
         print(f"Toggle test passed: {expected_action} brainrot_1")
 
 
+class TestImageProxy:
+    """Image proxy endpoint tests"""
+    
+    def test_image_proxy_returns_image(self):
+        """Test /api/images/{brainrot_id} returns image content"""
+        response = requests.get(f"{BASE_URL}/api/images/brainrot_1", timeout=15)
+        assert response.status_code == 200, f"Image proxy failed: {response.status_code}"
+        
+        content_type = response.headers.get("content-type", "")
+        assert "image" in content_type, f"Expected image content-type, got: {content_type}"
+        assert len(response.content) > 1000, "Image content too small"
+        
+        # Note: Cache-Control header may be overridden by CDN/proxy (Cloudflare)
+        print(f"Image proxy returned {len(response.content)} bytes, type: {content_type}")
+    
+    def test_image_proxy_multiple_images(self):
+        """Test image proxy works for multiple brainrots"""
+        test_ids = ["brainrot_1", "brainrot_10", "brainrot_50", "brainrot_100"]
+        
+        for brainrot_id in test_ids:
+            response = requests.get(f"{BASE_URL}/api/images/{brainrot_id}", timeout=15)
+            assert response.status_code == 200, f"Image proxy failed for {brainrot_id}: {response.status_code}"
+            assert "image" in response.headers.get("content-type", ""), f"Not an image for {brainrot_id}"
+        
+        print(f"Successfully fetched images for {len(test_ids)} brainrots")
+    
+    def test_image_proxy_invalid_id(self):
+        """Test image proxy returns 404 for invalid brainrot_id"""
+        response = requests.get(f"{BASE_URL}/api/images/invalid_brainrot_999", timeout=10)
+        assert response.status_code == 404, f"Should return 404 for invalid ID: {response.status_code}"
+        print("Image proxy correctly returns 404 for invalid ID")
+    
+    def test_brainrots_have_image_urls(self):
+        """Test that all brainrots have image_url field populated"""
+        response = requests.get(f"{BASE_URL}/api/brainrots")
+        assert response.status_code == 200
+        
+        data = response.json()
+        assert len(data) == 202, f"Expected 202 brainrots, got {len(data)}"
+        
+        with_images = [item for item in data if item.get("image_url")]
+        assert len(with_images) == 202, f"Expected all 202 to have images, got {len(with_images)}"
+        
+        # Verify image_url format
+        sample = data[0]
+        assert "static.wikia.nocookie.net" in sample["image_url"], "Image URL should be from Fandom wiki"
+        
+        print(f"All {len(data)} brainrots have image URLs")
+
+
 class TestBruteForceProtection:
     """Brute force protection tests"""
     
