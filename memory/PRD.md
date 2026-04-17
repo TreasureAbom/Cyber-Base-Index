@@ -14,7 +14,7 @@ Create a web app to track/display a collection of "Brainrot" characters from a p
 ```
 /app/
 ├── backend/
-│   ├── server.py            # Main API, auth, brainrot routes, image proxy
+│   ├── server.py            # Main API, auth, brainrot routes, image proxy, StoreDisco
 │   ├── brainrot_images.py   # Corrected image URL mapping (202 entries from Fandom API)
 │   ├── requirements.txt
 │   └── tests/test_brainrot_api.py
@@ -49,7 +49,17 @@ Create a web app to track/display a collection of "Brainrot" characters from a p
 - [x] Backend image proxy (/api/images/{brainrot_id}) bypasses Fandom hotlink protection
 - [x] In-memory image caching (up to 250 images, Cache-Control: 24h)
 - [x] Frontend renders actual character images with fallback to initials placeholder
-- [x] All 202 images verified loading correctly (0 errors)
+
+### Phase 3 - StoreDisco Accounts (Completed April 17, 2026)
+- [x] 12 StoreDisco accounts (StoreDisco01-12), each with 24 brainrot capacity
+- [x] Assignment modal: click collected brainrot image to assign to an account
+- [x] No duplicates: brainrot can only be on one account; auto-moves on reassign
+- [x] Unassign: remove brainrot from its current account
+- [x] Capacity enforcement: 400 error when account is full (24/24)
+- [x] Sidebar panel: collapsible StoreDisco panel showing all 12 accounts with capacity bars
+- [x] Account filtering: click an account in sidebar to filter grid to its brainrots
+- [x] Search hints: when searching, shows which StoreDisco account matched brainrots are on
+- [x] Yellow SD badge on cards showing their assigned account
 
 ## API Endpoints
 - POST /api/auth/register - Register new user
@@ -63,9 +73,12 @@ Create a web app to track/display a collection of "Brainrot" characters from a p
 - GET /api/progress - Get user's collected IDs and totals
 - POST /api/progress/toggle - Toggle a brainrot as collected/uncollected
 - GET /api/images/{brainrot_id} - Proxy character image from Fandom wiki
+- GET /api/store-discos - Get all 12 StoreDisco accounts with assigned brainrots
+- POST /api/store-discos/assign - Assign brainrot to a StoreDisco account
+- POST /api/store-discos/unassign - Remove brainrot from its StoreDisco account
 
 ## DB Schema
-- `users`: {_id, email, password_hash, name, role, collected_brainrots[], created_at}
+- `users`: {_id, email, password_hash, name, role, collected_brainrots[], store_disco: {SD01:[], ...}, created_at}
 - `brainrots`: {id, name, source, acquisition_method, category, rarity, image_url}
 - `login_attempts`: {identifier, count, locked_until}
 
