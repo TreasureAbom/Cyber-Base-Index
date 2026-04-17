@@ -95,6 +95,7 @@ class BrainrotItem(BaseModel):
     source: str
     acquisition_method: Optional[str] = None
     category: str
+    rarity: str
 
 class CollectionToggle(BaseModel):
     brainrot_id: str
@@ -220,6 +221,13 @@ async def get_categories():
     categories = await db.brainrots.distinct("category")
     return sorted(categories)
 
+@api_router.get("/brainrots/rarities")
+async def get_rarities():
+    rarities = await db.brainrots.distinct("rarity")
+    # Return in order
+    order = ["common", "rare", "epic", "legendary", "mythic", "brainrot god", "secret", "og"]
+    return [r for r in order if r in rarities]
+
 # User Progress Routes
 @api_router.get("/progress")
 async def get_progress(request: Request):
@@ -273,223 +281,218 @@ app.add_middleware(
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# Brainrot data
+# Complete Brainrot data from user's spreadsheet with rarity
 BRAINROT_DATA = [
-    {"name": "Noobini Pizzanini", "source": "Obtainable", "acquisition_method": "StoreDisco01:0"},
-    {"name": "Lirili Larila", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Tim Cheese", "source": "Obtainable", "acquisition_method": "StoreDisco02:0"},
-    {"name": "Fluriflura", "source": "Obtainable", "acquisition_method": "StoreDisco03:0"},
-    {"name": "Talpa Di Fero", "source": "Obtainable", "acquisition_method": "StoreDisco04:0"},
-    {"name": "Svinina Bombardino", "source": "Obtainable", "acquisition_method": "StoreDisco05:0"},
-    {"name": "Pipi Kiwi", "source": "Obtainable", "acquisition_method": "StoreDisco06:0"},
-    {"name": "Trippi Troppi", "source": "Obtainable", "acquisition_method": "StoreDisco07:0"},
-    {"name": "Gangster Footera", "source": "Obtainable", "acquisition_method": "StoreDisco08:0"},
-    {"name": "Bandito Bobritto", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Boneca Ambalabu", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Hipopotan", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Ta Ta Ta Ta Sahur", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Barabo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Cappuccino", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Assassino", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Brr Brr Patapim", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Avocadini Antilopini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Trulimero Trulicina", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bambini Crostini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bananita Dolphinita", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Perochello", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Lemonchello", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Brri Brri Bicus Dicus", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bombicus", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Burbaloni Loliloli", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Avocadini Guffo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Salamino Penguino", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Wombo Rollo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Chimpanzini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bananini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Ballerina", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Cappuccina", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Chef Crabracadabra", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Lionel Cactuseli", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Glorbo Fruttodrillo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Quivioli Ameleonni", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Blueberrinni", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Octopusini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Pipi Potato", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Strawberrelli", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Flamingelli", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Pandaccini Bananini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Sigma Boy", "source": "Unobtainable", "acquisition_method": None},
-    {"name": "Puffaball", "source": "Obtainable", "acquisition_method": "Fishing"},
-    {"name": "Frigo Camelo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Orangutini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Ananassini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Rhino Toasterino", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bombardiro Crocodilo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Spioniro Golubiro", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Bombombini Gusini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Zibra Zubra", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Zibralini", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Tigrilini Watermelini", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Cavallo Virtuoso", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Gorillo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Watermelondrilllo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Lerulerulerule", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Te Te Te Sahur", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Tracoducotulu", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Delapeladustuz", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Cachorrito Melonito", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Carloo", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Carrotini Brainini", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Toiletto Focaccino", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bananito Bandito", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Cocofanto Elefanto", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Girafa Celestre", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Chihuanini Taconini", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block"},
-    {"name": "Tralalero Tralala", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Los Crocodillitos", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Tigroligre Frutonni", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Odin Din", "source": "Unobtainable", "acquisition_method": None},
-    {"name": "Tipi Topi", "source": "Unobtainable", "acquisition_method": "Fat Sammy"},
-    {"name": "Alessio", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Orcalero Orcala", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Tralalita Tralala", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Trenostruzzo Turbo", "source": "Obtainable", "acquisition_method": "Store"},
-    {"name": "Urubini Flamenguini", "source": "Obtainable", "acquisition_method": "LTM"},
-    {"name": "Capi Taco", "source": "Unobtainable", "acquisition_method": "Fat Sammy"},
-    {"name": "Los Chihuaninis", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks"},
-    {"name": "Gattito Tacoto", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block"},
-    {"name": "Trippi Troppi Troppa Trippa", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Ballerino Lololo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bulbito Bandito", "source": "Obtainable", "acquisition_method": "Traktorito"},
-    {"name": "Los Tungtungtungcitos", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks"},
-    {"name": "Pakrahmatma", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Los Bombinitos", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Bombardini Tortinii", "source": "Unobtainable", "acquisition_method": "Fat Sammy"},
-    {"name": "Pakrahmatmatina", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Piccione Macchina", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Tractoro Dinosauro", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Crabbo Limonetta", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Orcalitos", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Orcalita Orcala", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Cacasito Satalito", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Aquanaut", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Corn Corn Corn Sahur", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Squalanana", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Granchiello Spiritell", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Los Tipi Tac", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Bunny Tralala", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "Los Gattitos", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks"},
-    {"name": "Mastodontico", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Telepiedone", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Bambu Bambu Sahur", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Brasilini Berimbini", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Belula Beluga", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Krupuk Pagi Pagi", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Tentacolo Tecnico", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Pop Pop Sahur", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Appelini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Eggdin Egg Egg Dun", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "Dumborino Miracello", "source": "Obtainable", "acquisition_method": "Divine Fuse"},
-    {"name": "Los Matteos", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Karkerkar Ku", "source": "Obtainable", "acquisition_method": "LTM"},
-    {"name": "Vacca Saturno", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Saturnita", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bisonte Giuppitere", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Sammyni Spyderini", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Torrtuginni", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Dragonfrutini", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Dul Dul Dul", "source": "Obtainable", "acquisition_method": "LTM"},
-    {"name": "Blackhole", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Chachechi", "source": "Obtainable", "acquisition_method": "LTM"},
-    {"name": "Los Spyderinis", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Extinct Tralalero", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "La Cucaracha", "source": "Obtainable", "acquisition_method": "LTM"},
-    {"name": "Zombie Tralala", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Los Tortus", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks"},
-    {"name": "Los Tralaleritos", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Boatito Auratito", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Guerriro Digitale", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Yess My Examine", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Job Job Job Sahur", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Los Karkeritos", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Las Vaquitas Saturnitas", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Fishboard", "source": "Obtainable", "acquisition_method": "Easter Hour"},
-    {"name": "Graipuss Medussi", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks"},
-    {"name": "1x1x1x1", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "Tung Tung Tung", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Berryno", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Los Jobcitos", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks"},
-    {"name": "Nooo My Hotspot", "source": "Unobtainable", "acquisition_method": "Fat Sammy"},
-    {"name": "Noo My Examine", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "To To To Sahur", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bunny Bunny Bunny", "source": "Obtainable", "acquisition_method": "Easter Hour"},
-    {"name": "Pot Hotspot", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Horegini Boom", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Quesadilla Crocodila", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block"},
-    {"name": "Chicleteira", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bicicleteira", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Burrito Bandit", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Chicleteirina", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Bicicleteirina", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Buni Buni", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "Los Quesadillas", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks"},
-    {"name": "Serafinna Medusella", "source": "Obtainable", "acquisition_method": "Divine Fuse"},
-    {"name": "Los Nooo My Hotspotsitos", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block"},
-    {"name": "Rang Ring Bus", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Los Gat", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Strawberrita", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Guest 666", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Los Chicleteiras", "source": "Obtainable", "acquisition_method": "Ritual"},
-    {"name": "Noo My Eggs", "source": "Obtainable", "acquisition_method": "Easter Hour"},
-    {"name": "Los Burritos", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks"},
-    {"name": "La Grande Combinasion", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Tacorillo Crocodillo", "source": "Obtainable", "acquisition_method": "In Stock"},
-    {"name": "Mariachi Corazoni", "source": "Unobtainable", "acquisition_method": "Event"},
-    {"name": "Combinas", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks"},
-    {"name": "Bananito", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Nuclearo", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Dinossauro", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Baskite", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "DJ Panda", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Cigno Fulgoro", "source": "Obtainable", "acquisition_method": "Divine Fuse"},
-    {"name": "Churrito Bunnito", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "Money Money Puggy", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Los Tralaledon", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks"},
-    {"name": "Tralaledon", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Globa Steppa", "source": "Unobtainable", "acquisition_method": None},
-    {"name": "Los Cupids", "source": "Obtainable", "acquisition_method": "Divine Fuse"},
-    {"name": "Esok Sekolah", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Los Primos", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Eviledon", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Tang Tang Keletang", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Ketupat Kepat", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Tictac Sahur", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Orcaledon", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Ketchuru and Musturu", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Rico Dinero", "source": "Unobtainable", "acquisition_method": None},
-    {"name": "Lavadorito Spinito", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Fishino Clownino", "source": "Unobtainable", "acquisition_method": "Fishing"},
-    {"name": "Garama and Madundung", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Hopilikalika", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Hopilikalako", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "Spaghetti Tualetti", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Ventoliero Pavonero", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Quackini Snackini", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Sammyni Fattini", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block"},
-    {"name": "Boppin Bunny", "source": "Obtainable", "acquisition_method": "In Stock"},
-    {"name": "La Food Combinas", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block"},
-    {"name": "Cash or Car", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Lahs", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks"},
-    {"name": "La Secret Combinasion", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Los Amigos", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks"},
-    {"name": "Burguro And Fryuro", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Capitano Moby", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Hydra Bunny", "source": "Obtainable", "acquisition_method": "Egg Lucky Block"},
-    {"name": "Cerberus", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Celestial Pegasus", "source": "Obtainable", "acquisition_method": "Lucky Block"},
-    {"name": "Dragon Cannelloni", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Skibidi", "source": "Obtainable", "acquisition_method": None},
-    {"name": "Strawberry Elephant", "source": "Obtainable", "acquisition_method": None},
+    # COMMON
+    {"name": "Noobini Pizzanini", "source": "Obtainable", "acquisition_method": None, "rarity": "common"},
+    {"name": "Lirilì Larilà", "source": "Obtainable", "acquisition_method": "StoreDisco01, StoreDisco09", "rarity": "common"},
+    {"name": "Tim Cheese", "source": "Obtainable", "acquisition_method": "StoreDisco02, StoreDisco10", "rarity": "common"},
+    {"name": "Fluriflura", "source": "Obtainable", "acquisition_method": "StoreDisco03, StoreDisco11", "rarity": "common"},
+    {"name": "Talpa Di Fero", "source": "Obtainable", "acquisition_method": "StoreDisco04, StoreDisco12", "rarity": "common"},
+    {"name": "Svinina Bombardino", "source": "Obtainable", "acquisition_method": "StoreDisco05", "rarity": "common"},
+    {"name": "Pipi Kiwi", "source": "Obtainable", "acquisition_method": "StoreDisco06", "rarity": "common"},
+    # RARE
+    {"name": "Trippi Troppi", "source": "Obtainable", "acquisition_method": "StoreDisco07", "rarity": "rare"},
+    {"name": "Gangster Footera", "source": "Obtainable", "acquisition_method": "StoreDisco08", "rarity": "rare"},
+    {"name": "Bandito Bobritto", "source": "Obtainable", "acquisition_method": None, "rarity": "rare"},
+    {"name": "Boneca Ambalabu", "source": "Obtainable", "acquisition_method": None, "rarity": "rare"},
+    {"name": "Cacto Hipopotamo", "source": "Obtainable", "acquisition_method": None, "rarity": "rare"},
+    {"name": "Ta Ta Ta Ta Sahur", "source": "Obtainable", "acquisition_method": None, "rarity": "rare"},
+    {"name": "Tric Trac Baraboom", "source": "Obtainable", "acquisition_method": None, "rarity": "rare"},
+    # EPIC
+    {"name": "Cappuccino Assassino", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Brr Brr Patapim", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Avocadini Antilopini", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Trulimero Trulicina", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Bambini Crostini", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Bananita Dolphinita", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Perochello Lemonchello", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Brri Brri Bicus Dicus Bombicus", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Avocadini Guffo", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Salamino Penguino", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    {"name": "Wombo Rollo", "source": "Obtainable", "acquisition_method": None, "rarity": "epic"},
+    # LEGENDARY
+    {"name": "Burbaloni Loliloli", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Chimpanzini Bananini", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Ballerina Cappuccina", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Chef Crabracadabra", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Lionel Cactuseli", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Glorbo Fruttodrillo", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Quivioli Ameleonni", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Blueberrinni Octopusini", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Pipi Potato", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Strawberrelli Flamingelli", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Pandaccini Bananini", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Sigma Boy", "source": "Obtainable", "acquisition_method": None, "rarity": "legendary"},
+    {"name": "Puffaball", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "legendary"},
+    # MYTHIC
+    {"name": "Frigo Camelo", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Orangutini Ananassini", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Rhino Toasterino", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Bombardiro Crocodilo", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Spioniro Golubiro", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "mythic"},
+    {"name": "Bombombini Gusini", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Zibra Zubra Zibralini", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "mythic"},
+    {"name": "Tigrilini Watermelini", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "mythic"},
+    {"name": "Cavallo Virtuoso", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Gorillo Watermelondrillo", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Lerulerulerule", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Te Te Te Sahur", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Tracoducotulu Delapeladustuz", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Cachorrito Melonito", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Carloo", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "mythic"},
+    {"name": "Carrotini Brainini", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "mythic"},
+    {"name": "Toiletto Focaccino", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Bananito Bandito", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "mythic"},
+    # BRAINROT GOD
+    {"name": "Cocofanto Elefanto", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Girafa Celestre", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Chihuanini Taconini", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block", "rarity": "brainrot god"},
+    {"name": "Tralalero Tralala", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Los Crocodillitos", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "brainrot god"},
+    {"name": "Tigroligre Frutonni", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "brainrot god"},
+    {"name": "Odin Din Din Dun", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Tipi Topi Taco", "source": "Unobtainable", "acquisition_method": "Fat Sammy", "rarity": "brainrot god"},
+    {"name": "Alessio", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "brainrot god"},
+    {"name": "Orcalero Orcala", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "brainrot god"},
+    {"name": "Tralalita Tralala", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Trenostruzzo Turbo 3000", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Urubini Flamenguini", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "brainrot god"},
+    {"name": "Capi Taco", "source": "Unobtainable", "acquisition_method": "Fat Sammy", "rarity": "brainrot god"},
+    {"name": "Los Chihuaninis", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks", "rarity": "brainrot god"},
+    {"name": "Gattito Tacoto", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block", "rarity": "brainrot god"},
+    {"name": "Trippi Troppi Troppa Trippa", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Ballerino Lololo", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Bulbito Bandito Traktorito", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "brainrot god"},
+    {"name": "Los Tungtungtungcitos", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks", "rarity": "brainrot god"},
+    {"name": "Pakrahmatmamat", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Los Bombinitos", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "brainrot god"},
+    {"name": "Bombardini Tortinii", "source": "Unobtainable", "acquisition_method": "Fat Sammy", "rarity": "brainrot god"},
+    {"name": "Pakrahmatmatina", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "brainrot god"},
+    {"name": "Piccione Macchina", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Tractoro Dinosauro", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Crabbo Limonetta", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "brainrot god"},
+    {"name": "Los Orcalitos", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "brainrot god"},
+    {"name": "Orcalita Orcala", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "brainrot god"},
+    {"name": "Cacasito Satalito", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Aquanaut", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    {"name": "Corn Corn Corn Sahur", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "brainrot god"},
+    {"name": "Squalanana", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "brainrot god"},
+    {"name": "Granchiello Spiritell", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "brainrot god"},
+    {"name": "Los Tipi Tacos", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "brainrot god"},
+    {"name": "Bunny Tralala", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "brainrot god"},
+    {"name": "Los Gattitos", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks", "rarity": "brainrot god"},
+    {"name": "Mastodontico Telepiedone", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "brainrot god"},
+    {"name": "Bambu Bambu Sahur", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "brainrot god"},
+    {"name": "Brasilini Berimbini", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "brainrot god"},
+    {"name": "Belula Beluga", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "brainrot god"},
+    {"name": "Krupuk Pagi Pagi", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "brainrot god"},
+    {"name": "Tentacolo Tecnico", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "brainrot god"},
+    {"name": "Pop Pop Sahur", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "brainrot god"},
+    {"name": "Appelini", "source": "Obtainable", "acquisition_method": None, "rarity": "brainrot god"},
+    # SECRET
+    {"name": "Eggdin Egg Egg Dun", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "secret"},
+    {"name": "Dumborino Miracello", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "secret"},
+    {"name": "Los Matteos", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Karkerkar Kurkur", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "secret"},
+    {"name": "La Vacca Saturno Saturnita", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Bisonte Giuppitere", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "secret"},
+    {"name": "Sammyni Spyderini", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "secret"},
+    {"name": "Torrtuginni Dragonfrutini", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "secret"},
+    {"name": "Dul Dul Dul", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "secret"},
+    {"name": "Blackhole Goat", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "secret"},
+    {"name": "Chachechi", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "secret"},
+    {"name": "Los Spyderinis", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Extinct Tralalero", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "secret"},
+    {"name": "La Cucaracha", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "secret"},
+    {"name": "Zombie Tralala", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "secret"},
+    {"name": "Los Tortus", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks", "rarity": "secret"},
+    {"name": "Los Tralaleritos", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Boatito Auratito", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "secret"},
+    {"name": "Guerriro Digitale", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "secret"},
+    {"name": "Yess my examine", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Job Job Job Sahur", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Los Karkeritos", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Las Vaquitas Saturnitas", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Fishboard", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Buntteo", "source": "Obtainable", "acquisition_method": "Easter Hour", "rarity": "secret"},
+    {"name": "Graipuss Medussi", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "1x1x1x1", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Los Cucarachas", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks", "rarity": "secret"},
+    {"name": "Easter Easter Easter Sahur", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "secret"},
+    {"name": "Tung Tung Tung Sahur", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "secret"},
+    {"name": "Berryno", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Los Jobcitos", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks", "rarity": "secret"},
+    {"name": "Nooo My Hotspot", "source": "Unobtainable", "acquisition_method": "Fat Sammy", "rarity": "secret"},
+    {"name": "Noo my examine", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "To to to Sahur", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Bunny Bunny Bunny Sahur", "source": "Obtainable", "acquisition_method": "Easter Hour", "rarity": "secret"},
+    {"name": "Pot Hotspot", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "secret"},
+    {"name": "Horegini Boom", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "secret"},
+    {"name": "Quesadilla Crocodila", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block", "rarity": "secret"},
+    {"name": "Chicleteira Bicicleteira", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Burrito Bandito", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "secret"},
+    {"name": "Chicleteirina Bicicleteirina", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Los Bunitos", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "secret"},
+    {"name": "Los Quesadillas", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks", "rarity": "secret"},
+    {"name": "Serafinna Medusella", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "secret"},
+    {"name": "Los Nooo My Hotspotsitos", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block", "rarity": "secret"},
+    {"name": "Rang Ring Bus", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "secret"},
+    {"name": "Los Mi Gatitos", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Strawberrita", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Guest 666", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Los Chicleteiras", "source": "Obtainable", "acquisition_method": "Ritual", "rarity": "secret"},
+    {"name": "Noo my Eggs", "source": "Obtainable", "acquisition_method": "Easter Hour", "rarity": "secret"},
+    {"name": "67", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "secret"},
+    {"name": "Los Burritos", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks", "rarity": "secret"},
+    {"name": "La Grande Combinasion", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Tacorillo Crocodillo", "source": "Obtainable", "acquisition_method": "In Stock", "rarity": "secret"},
+    {"name": "Mariachi Corazoni", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "secret"},
+    {"name": "Los Combinasionas", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks", "rarity": "secret"},
+    {"name": "Bananito", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Nuclearo Dinossauro", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Baskito", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "secret"},
+    {"name": "DJ Panda", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Cigno Fulgoro", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "secret"},
+    {"name": "Churrito Bunnito", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "secret"},
+    {"name": "Money Money Puggy", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Los 67", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks", "rarity": "secret"},
+    {"name": "Tralaledon", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "secret"},
+    {"name": "Globa Steppa", "source": "Unobtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Los Cupids", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "secret"},
+    {"name": "Esok Sekolah", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "secret"},
+    {"name": "Los Primos", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "secret"},
+    {"name": "Eviledon", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "secret"},
+    {"name": "Tang Tang Keletang", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Ketupat Kepat", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Tictac Sahur", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Orcaledon", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "secret"},
+    {"name": "Ketchuru and Musturu", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Rico Dinero", "source": "Unobtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Lavadorito Spinito", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Fishino Clownino", "source": "Unobtainable", "acquisition_method": "Fishing", "rarity": "secret"},
+    {"name": "Garama and Madundung", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Hopilikalika Hopilikalako", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "secret"},
+    {"name": "Spaghetti Tualetti", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "secret"},
+    {"name": "Ventoliero Pavonero", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Quackini Snackini", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Sammyni Fattini", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "secret"},
+    {"name": "Boppin Bunny", "source": "Obtainable", "acquisition_method": "In Stock", "rarity": "secret"},
+    {"name": "La Food Combinasion", "source": "Unobtainable", "acquisition_method": "Taco Lucky Block", "rarity": "secret"},
+    {"name": "Cash or Card", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Los Sekolahs", "source": "Unobtainable", "acquisition_method": "Los Lucky Blocks", "rarity": "secret"},
+    {"name": "La Secret Combinasion", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "secret"},
+    {"name": "Los Amigos", "source": "Unobtainable", "acquisition_method": "Los Taco Blocks", "rarity": "secret"},
+    {"name": "Burguro And Fryuro", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Capitano Moby", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Hydra Bunny", "source": "Obtainable", "acquisition_method": "Egg Lucky Block", "rarity": "secret"},
+    {"name": "Cerberus", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
+    {"name": "Celestial Pegasus", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "secret"},
+    # OG
+    {"name": "Dragon Cannelloni", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
+    {"name": "Skibidi Toilet", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
+    {"name": "Meowl", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
+    {"name": "Strawberry Elephant", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
 ]
 
 def categorize_brainrot(item):
@@ -498,7 +501,17 @@ def categorize_brainrot(item):
     if not method:
         return "Standard"
     method_lower = method.lower()
-    if "lucky block" in method_lower or "lucky" in method_lower:
+    if "admin" in method_lower:
+        return "Admin Lucky Block"
+    if "los" in method_lower and "block" in method_lower:
+        return "Los Lucky Blocks"
+    if "los" in method_lower and "taco" in method_lower:
+        return "Los Taco Blocks"
+    if "taco" in method_lower and "block" in method_lower:
+        return "Taco Lucky Block"
+    if "egg" in method_lower and "block" in method_lower:
+        return "Egg Lucky Block"
+    if "lucky block" in method_lower or method_lower == "lucky block":
         return "Lucky Block"
     if "fishing" in method_lower:
         return "Fishing"
@@ -510,32 +523,31 @@ def categorize_brainrot(item):
         return "Divine Fuse"
     if "ltm" in method_lower:
         return "LTM"
-    if "egg" in method_lower or "easter" in method_lower:
-        return "Easter"
+    if "easter" in method_lower:
+        return "Easter Hour"
     if "store" in method_lower or "stock" in method_lower:
         return "Store"
     if "sammy" in method_lower:
         return "Fat Sammy"
-    if "taco" in method_lower:
-        return "Taco"
     return "Other"
 
 async def seed_brainrots():
-    """Seed brainrot collection if empty"""
-    count = await db.brainrots.count_documents({})
-    if count == 0:
-        brainrots_to_insert = []
-        for i, item in enumerate(BRAINROT_DATA):
-            brainrot = {
-                "id": f"brainrot_{i+1}",
-                "name": item["name"],
-                "source": item["source"],
-                "acquisition_method": item["acquisition_method"],
-                "category": categorize_brainrot(item)
-            }
-            brainrots_to_insert.append(brainrot)
-        await db.brainrots.insert_many(brainrots_to_insert)
-        logger.info(f"Seeded {len(brainrots_to_insert)} brainrots")
+    """Seed brainrot collection - always refresh"""
+    # Clear existing and reseed
+    await db.brainrots.delete_many({})
+    brainrots_to_insert = []
+    for i, item in enumerate(BRAINROT_DATA):
+        brainrot = {
+            "id": f"brainrot_{i+1}",
+            "name": item["name"],
+            "source": item["source"],
+            "acquisition_method": item["acquisition_method"],
+            "category": categorize_brainrot(item),
+            "rarity": item["rarity"]
+        }
+        brainrots_to_insert.append(brainrot)
+    await db.brainrots.insert_many(brainrots_to_insert)
+    logger.info(f"Seeded {len(brainrots_to_insert)} brainrots")
 
 async def seed_admin():
     """Seed admin user if not exists"""
@@ -566,6 +578,7 @@ async def create_indexes():
     await db.login_attempts.create_index("identifier")
     await db.brainrots.create_index("id", unique=True)
     await db.brainrots.create_index("category")
+    await db.brainrots.create_index("rarity")
 
 @app.on_event("startup")
 async def startup_event():

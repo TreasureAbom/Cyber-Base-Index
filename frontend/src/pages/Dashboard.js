@@ -1,19 +1,83 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
-import { Search, Filter, LogOut, X, Check, ChevronDown } from 'lucide-react';
+import { Search, LogOut, X, Check, Sparkles } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// Placeholder images for brainrot items
-const PLACEHOLDER_IMAGES = [
-  'https://images.unsplash.com/photo-1627843221135-995cc6e9f723?w=200&h=200&fit=crop',
-  'https://images.unsplash.com/photo-1616793999825-9073b5715adb?w=200&h=200&fit=crop',
-  'https://images.unsplash.com/photo-1591948487457-49ff76c1bb5c?w=200&h=200&fit=crop',
-];
+// Rarity color configuration
+const RARITY_CONFIG = {
+  common: { bg: '#6B7280', glow: 'rgba(107, 114, 128, 0.5)', text: '#9CA3AF', label: 'Common' },
+  rare: { bg: '#3B82F6', glow: 'rgba(59, 130, 246, 0.5)', text: '#60A5FA', label: 'Rare' },
+  epic: { bg: '#8B5CF6', glow: 'rgba(139, 92, 246, 0.5)', text: '#A78BFA', label: 'Epic' },
+  legendary: { bg: '#F59E0B', glow: 'rgba(245, 158, 11, 0.5)', text: '#FBBF24', label: 'Legendary' },
+  mythic: { bg: '#EF4444', glow: 'rgba(239, 68, 68, 0.5)', text: '#F87171', label: 'Mythic' },
+  'brainrot god': { bg: '#EC4899', glow: 'rgba(236, 72, 153, 0.5)', text: '#F472B6', label: 'Brainrot God' },
+  secret: { bg: '#06B6D4', glow: 'rgba(6, 182, 212, 0.5)', text: '#22D3EE', label: 'Secret' },
+  og: { bg: '#10B981', glow: 'rgba(16, 185, 129, 0.5)', text: '#34D399', label: 'OG' },
+};
 
-function getPlaceholderImage(index) {
-  return PLACEHOLDER_IMAGES[index % PLACEHOLDER_IMAGES.length];
+// Generate SVG placeholder based on rarity
+function RarityPlaceholder({ rarity, name }) {
+  const config = RARITY_CONFIG[rarity] || RARITY_CONFIG.common;
+  const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  
+  return (
+    <div 
+      className="w-full h-full flex items-center justify-center relative overflow-hidden"
+      style={{ 
+        background: `linear-gradient(135deg, ${config.bg}22 0%, ${config.bg}44 50%, ${config.bg}22 100%)`,
+      }}
+    >
+      {/* Background pattern */}
+      <div 
+        className="absolute inset-0 opacity-20"
+        style={{
+          backgroundImage: `radial-gradient(circle at 50% 50%, ${config.bg} 1px, transparent 1px)`,
+          backgroundSize: '20px 20px'
+        }}
+      />
+      {/* Glow effect */}
+      <div 
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(circle at 50% 50%, ${config.glow} 0%, transparent 70%)`
+        }}
+      />
+      {/* Initials */}
+      <span 
+        className="relative z-10 font-heading text-4xl sm:text-5xl font-bold tracking-wider"
+        style={{ color: config.text, textShadow: `0 0 20px ${config.glow}` }}
+      >
+        {initials}
+      </span>
+      {/* Sparkle for special rarities */}
+      {['legendary', 'mythic', 'brainrot god', 'secret'].includes(rarity) && (
+        <Sparkles 
+          className="absolute top-2 right-2 animate-pulse" 
+          size={16} 
+          style={{ color: config.text }} 
+        />
+      )}
+    </div>
+  );
+}
+
+// Rarity Badge Component
+function RarityBadge({ rarity }) {
+  const config = RARITY_CONFIG[rarity] || RARITY_CONFIG.common;
+  return (
+    <span 
+      className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider"
+      style={{ 
+        backgroundColor: config.bg,
+        color: '#000',
+        boxShadow: `0 0 10px ${config.glow}`
+      }}
+    >
+      {config.label}
+    </span>
+  );
 }
 
 // Progress Bar Component
@@ -43,6 +107,8 @@ function ProgressBar({ collected, total }) {
 
 // Collection Card Component
 function CollectionCard({ item, isCollected, onToggle, index }) {
+  const rarityConfig = RARITY_CONFIG[item.rarity] || RARITY_CONFIG.common;
+  
   return (
     <div
       onClick={onToggle}
@@ -55,9 +121,7 @@ function CollectionCard({ item, isCollected, onToggle, index }) {
           : 'border-white/10 opacity-70 grayscale hover:grayscale-0 hover:opacity-100'
         }
       `}
-      style={{ 
-        animationDelay: `${(index % 20) * 0.03}s`
-      }}
+      style={{ animationDelay: `${(index % 20) * 0.03}s` }}
       data-testid={`collection-card-${item.id}`}
     >
       {/* Collected badge */}
@@ -67,14 +131,9 @@ function CollectionCard({ item, isCollected, onToggle, index }) {
         </div>
       )}
       
-      {/* Image */}
+      {/* Rarity-based placeholder image */}
       <div className="aspect-square w-full bg-black relative border-b-2 border-white/10 overflow-hidden">
-        <img 
-          src={getPlaceholderImage(index)} 
-          alt={item.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-          loading="lazy"
-        />
+        <RarityPlaceholder rarity={item.rarity} name={item.name} />
         {/* Source badge */}
         <div className={`absolute bottom-2 left-2 px-2 py-1 text-xs font-mono uppercase ${
           item.source === 'Obtainable' ? 'bg-[#39FF14] text-black' : 'bg-[#FF00FF] text-white'
@@ -85,14 +144,17 @@ function CollectionCard({ item, isCollected, onToggle, index }) {
       
       {/* Text content */}
       <div className="p-3 flex flex-col gap-1">
-        <h3 className="font-heading text-lg text-white uppercase leading-tight truncate" title={item.name}>
+        <h3 className="font-heading text-base sm:text-lg text-white uppercase leading-tight truncate" title={item.name}>
           {item.name}
         </h3>
-        {item.acquisition_method && (
-          <p className="font-mono text-xs text-[#A1A1AA] truncate" title={item.acquisition_method}>
-            {item.acquisition_method}
-          </p>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          <RarityBadge rarity={item.rarity} />
+          {item.acquisition_method && (
+            <span className="text-[10px] font-mono text-[#A1A1AA] truncate" title={item.acquisition_method}>
+              {item.acquisition_method}
+            </span>
+          )}
+        </div>
         <span className="font-mono text-xs text-[#FF00FF] uppercase mt-1">
           {item.category}
         </span>
@@ -108,6 +170,9 @@ function FilterSidebar({
   categories, 
   selectedCategories, 
   toggleCategory,
+  rarities,
+  selectedRarities,
+  toggleRarity,
   sourceFilter,
   setSourceFilter,
   clearFilters,
@@ -158,10 +223,44 @@ function FilterSidebar({
         </div>
       </div>
 
+      {/* Rarity Filter */}
+      <div>
+        <h3 className="text-[#FF00FF] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Rarity</h3>
+        <div className="space-y-2">
+          {rarities.map((rarity) => {
+            const config = RARITY_CONFIG[rarity] || RARITY_CONFIG.common;
+            return (
+              <label 
+                key={rarity} 
+                className="flex items-center gap-3 cursor-pointer group"
+                data-testid={`rarity-filter-${rarity.replace(/\s+/g, '-')}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedRarities.includes(rarity)}
+                  onChange={() => toggleRarity(rarity)}
+                  className="custom-checkbox"
+                />
+                <span 
+                  className="font-mono text-sm transition-colors flex items-center gap-2"
+                  style={{ color: config.text }}
+                >
+                  <span 
+                    className="w-3 h-3 rounded-full" 
+                    style={{ backgroundColor: config.bg, boxShadow: `0 0 6px ${config.glow}` }}
+                  />
+                  {config.label}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Category Filter */}
       <div>
         <h3 className="text-[#FF00FF] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Categories</h3>
-        <div className="space-y-2 max-h-64 overflow-y-auto hidden-scrollbar">
+        <div className="space-y-2 max-h-48 overflow-y-auto hidden-scrollbar">
           {categories.map((category) => (
             <label 
               key={category} 
@@ -199,7 +298,7 @@ function FilterSidebar({
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block bg-[#111111]/30 border-2 border-white/10 p-6 space-y-8 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto hidden-scrollbar">
+      <aside className="hidden lg:block bg-[#111111]/30 border-2 border-white/10 p-6 space-y-6 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto hidden-scrollbar">
         <FilterContent />
       </aside>
 
@@ -209,14 +308,14 @@ function FilterSidebar({
         className="lg:hidden fixed bottom-6 right-6 z-40 bg-[#39FF14] text-black p-4 shadow-[4px_4px_0px_0px_rgba(255,0,255,1)] hover:shadow-[6px_6px_0px_0px_rgba(255,0,255,1)] transition-all"
         data-testid="mobile-filter-button"
       >
-        <Filter size={24} />
+        <Search size={24} />
       </button>
 
       {/* Mobile Filter Drawer */}
       {showMobileFilters && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/80" onClick={() => setShowMobileFilters(false)}>
           <div 
-            className="absolute right-0 top-0 h-full w-80 max-w-full bg-[#111111] border-l-2 border-white/10 p-6 space-y-8 overflow-y-auto"
+            className="absolute right-0 top-0 h-full w-80 max-w-full bg-[#111111] border-l-2 border-white/10 p-6 space-y-6 overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center">
@@ -241,6 +340,7 @@ export default function Dashboard() {
   const { user, logout } = useAuth();
   const [brainrots, setBrainrots] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [rarities, setRarities] = useState([]);
   const [collectedIds, setCollectedIds] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -249,18 +349,21 @@ export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [selectedCategories, setSelectedCategories] = useState([]);
+  const [selectedRarities, setSelectedRarities] = useState([]);
 
   // Fetch data on mount
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [brainrotsRes, categoriesRes, progressRes] = await Promise.all([
+        const [brainrotsRes, categoriesRes, raritiesRes, progressRes] = await Promise.all([
           axios.get(`${API}/brainrots`, { withCredentials: true }),
           axios.get(`${API}/brainrots/categories`, { withCredentials: true }),
+          axios.get(`${API}/brainrots/rarities`, { withCredentials: true }),
           axios.get(`${API}/progress`, { withCredentials: true })
         ]);
         setBrainrots(brainrotsRes.data);
         setCategories(categoriesRes.data);
+        setRarities(raritiesRes.data);
         setCollectedIds(progressRes.data.collected_ids);
         setTotal(progressRes.data.total);
       } catch (e) {
@@ -301,9 +404,13 @@ export default function Dashboard() {
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.category)) {
         return false;
       }
+      // Rarity filter
+      if (selectedRarities.length > 0 && !selectedRarities.includes(item.rarity)) {
+        return false;
+      }
       return true;
     });
-  }, [brainrots, searchQuery, sourceFilter, selectedCategories]);
+  }, [brainrots, searchQuery, sourceFilter, selectedCategories, selectedRarities]);
 
   const toggleCategory = (category) => {
     setSelectedCategories((prev) =>
@@ -313,13 +420,22 @@ export default function Dashboard() {
     );
   };
 
+  const toggleRarity = (rarity) => {
+    setSelectedRarities((prev) =>
+      prev.includes(rarity)
+        ? prev.filter((r) => r !== rarity)
+        : [...prev, rarity]
+    );
+  };
+
   const clearFilters = () => {
     setSearchQuery('');
     setSourceFilter('All');
     setSelectedCategories([]);
+    setSelectedRarities([]);
   };
 
-  const hasActiveFilters = searchQuery || sourceFilter !== 'All' || selectedCategories.length > 0;
+  const hasActiveFilters = searchQuery || sourceFilter !== 'All' || selectedCategories.length > 0 || selectedRarities.length > 0;
 
   if (loading) {
     return (
@@ -341,6 +457,9 @@ export default function Dashboard() {
             <h1 className="font-heading text-3xl sm:text-4xl tracking-tight text-white uppercase">
               Brain<span className="text-[#39FF14]">rot</span>
             </h1>
+            <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mt-1">
+              Collection Tracker • {total} Items
+            </p>
           </div>
           <div className="flex items-center gap-4">
             <span className="hidden sm:block font-mono text-sm text-[#A1A1AA]">
@@ -392,6 +511,9 @@ export default function Dashboard() {
             categories={categories}
             selectedCategories={selectedCategories}
             toggleCategory={toggleCategory}
+            rarities={rarities}
+            selectedRarities={selectedRarities}
+            toggleRarity={toggleRarity}
             sourceFilter={sourceFilter}
             setSourceFilter={setSourceFilter}
             clearFilters={clearFilters}
