@@ -56,9 +56,7 @@ function CollectionCard({ item, isCollected, onToggle, index }) {
         }
       `}
       style={{ 
-        animationDelay: `${(index % 20) * 0.03}s`,
-        opacity: 0,
-        animation: 'fadeInUp 0.4s ease-out forwards'
+        animationDelay: `${(index % 20) * 0.03}s`
       }}
       data-testid={`collection-card-${item.id}`}
     >
