@@ -1,62 +1,74 @@
-# Brainrot Collection Tracker PRD
+# Brainrot Collection Tracker - PRD
 
 ## Original Problem Statement
-Build a web app to track/display a "Brainrot" meme collection with 200+ collectible items. Features needed: Search by name, Progress tracking (mark items as collected), Category/source filtering (Lucky Block, Fishing, Event, Ritual, etc.), Filter by obtainable/unobtainable status. Users need accounts to save progress.
+Create a web app to track/display a collection of "Brainrot" characters from a provided dataset/spreadsheet. Features required: Search by name, Progress tracking (collected vs total), Category/source filtering, Filter by obtainable/unobtainable status, and Rarity tiers. Visual style: Dark theme, modern tracker interface with a chaotic/maximalist gaming aesthetic. Must include user accounts/authentication to save progress.
 
-## User Personas
-1. **Brainrot Collector** - Primary user who wants to track their collection progress across 215+ items
-2. **Casual Browser** - User exploring what items exist in the collection
-
-## Core Requirements (Static)
-- User authentication (register/login) to save collection progress
-- Display all brainrot items in a grid layout
-- Search functionality by item name
-- Filter by obtainability status (Obtainable/Unobtainable)
-- Filter by category (Lucky Block, Fishing, Event, Ritual, Divine Fuse, LTM, Easter, Store, Fat Sammy, Taco, Standard, Other)
-- Toggle items as collected/uncollected
-- Progress tracking with visual progress bar
-- Persistent storage of user's collected items
+## Tech Stack
+- **Frontend**: React, Tailwind CSS, Shadcn/UI components
+- **Backend**: FastAPI, Motor (async MongoDB driver)
+- **Database**: MongoDB
+- **Auth**: Custom JWT with httpOnly cookies, bcrypt password hashing, brute-force protection
+- **Image Proxy**: httpx (backend fetches from Fandom wiki to bypass hotlink protection)
 
 ## Architecture
-- **Frontend**: React + Tailwind CSS + Custom Components
-- **Backend**: FastAPI + Python
-- **Database**: MongoDB
-- **Auth**: JWT with httpOnly cookies
+```
+/app/
+├── backend/
+│   ├── server.py            # Main API, auth, brainrot routes, image proxy
+│   ├── brainrot_images.py   # Corrected image URL mapping (202 entries from Fandom API)
+│   ├── requirements.txt
+│   └── tests/test_brainrot_api.py
+├── frontend/
+│   ├── src/
+│   │   ├── App.js
+│   │   ├── index.css
+│   │   ├── contexts/AuthContext.js
+│   │   ├── pages/Dashboard.js, Login.js, Register.js
+│   │   └── components/ui/
+│   └── .env
+├── memory/PRD.md, test_credentials.md
+└── design_guidelines.json
+```
 
-## What's Been Implemented (Feb 2026)
-- [x] User authentication (register, login, logout, session persistence)
-- [x] JWT-based auth with httpOnly cookies
-- [x] Admin user seeding on startup
-- [x] 215 brainrot items seeded from PDF data
-- [x] Collection grid with card display
-- [x] Search by name filter
-- [x] Status filter (All/Obtainable/Unobtainable)
-- [x] Category filter (12 categories)
-- [x] Progress tracking with visual bar
-- [x] Stats display (Total, Collected, Remaining, Showing)
-- [x] Toggle collected items on click
-- [x] Responsive design (mobile + desktop)
-- [x] Dark theme with neon accents (Retro Brutalism aesthetic)
-- [x] Brute force protection on login
+## What's Been Implemented
 
-## Prioritized Backlog
+### Phase 1 - Core App (Completed)
+- [x] JWT Authentication (register, login, logout, refresh)
+- [x] Admin user seeding with env-based credentials
+- [x] 202 Brainrot characters seeded from spreadsheet data
+- [x] Dashboard with collection grid, progress bar, stats
+- [x] Search by name
+- [x] Filter by source (Obtainable/Unobtainable)
+- [x] Filter by rarity (Common, Rare, Epic, Legendary, Mythic, Brainrot God, Secret, OG)
+- [x] Filter by category (Standard, Lucky Block, Ritual, Event, etc.)
+- [x] Click-to-collect toggle with user progress persistence
+- [x] Retro Brutalist dark theme with neon accents
 
-### P0 - Critical
-(All completed for MVP)
+### Phase 2 - Character Images (Completed April 17, 2026)
+- [x] Sourced correct image URLs for all 202 characters via Fandom MediaWiki API
+- [x] Backend image proxy (/api/images/{brainrot_id}) bypasses Fandom hotlink protection
+- [x] In-memory image caching (up to 250 images, Cache-Control: 24h)
+- [x] Frontend renders actual character images with fallback to initials placeholder
+- [x] All 202 images verified loading correctly (0 errors)
 
-### P1 - Important
-- [ ] Add actual brainrot character images (currently using placeholders)
-- [ ] Add password reset functionality
-- [ ] Add email verification
+## API Endpoints
+- POST /api/auth/register - Register new user
+- POST /api/auth/login - Login (sets httpOnly cookies)
+- POST /api/auth/logout - Clear auth cookies
+- GET /api/auth/me - Get current user
+- POST /api/auth/refresh - Refresh access token
+- GET /api/brainrots - List all brainrot items (with image_url)
+- GET /api/brainrots/categories - List distinct categories
+- GET /api/brainrots/rarities - List rarities in order
+- GET /api/progress - Get user's collected IDs and totals
+- POST /api/progress/toggle - Toggle a brainrot as collected/uncollected
+- GET /api/images/{brainrot_id} - Proxy character image from Fandom wiki
 
-### P2 - Nice to Have
-- [ ] Add sorting options (alphabetical, category, collected status)
-- [ ] Add bulk collection actions
-- [ ] Add export/import collection data
-- [ ] Add collection sharing feature
-- [ ] Add achievement badges for collection milestones
+## DB Schema
+- `users`: {_id, email, password_hash, name, role, collected_brainrots[], created_at}
+- `brainrots`: {id, name, source, acquisition_method, category, rarity, image_url}
+- `login_attempts`: {identifier, count, locked_until}
 
-## Next Tasks
-1. Replace placeholder images with actual brainrot character images
-2. Add sorting functionality to collection grid
-3. Consider adding social sharing features
+## Backlog
+- P1: Sorting options (alphabetical, by rarity)
+- P2: Export/share collection progress
