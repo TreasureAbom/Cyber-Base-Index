@@ -109,6 +109,16 @@ class UserProgress(BaseModel):
     total: int
     collected_count: int
 
+class StoreDiscoAssign(BaseModel):
+    brainrot_id: str
+    account: str
+
+class StoreDiscoUnassign(BaseModel):
+    brainrot_id: str
+
+STORE_DISCO_ACCOUNTS = [f"StoreDisco{str(i).zfill(2)}" for i in range(1, 13)]
+STORE_DISCO_CAPACITY = 24
+
 # Create FastAPI app
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -261,6 +271,74 @@ async def toggle_collected(data: CollectionToggle, request: Request):
     
     total = await db.brainrots.count_documents({})
     return {"action": action, "collected_ids": collected, "total": total, "collected_count": len(collected)}
+
+# StoreDisco Routes
+@api_router.get("/store-discos")
+async def get_store_discos(request: Request):
+    user = await get_current_user(request)
+    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
+    store_disco = user_doc.get("store_disco", {})
+    # Build response with all 12 accounts
+    accounts = {}
+    for acct in STORE_DISCO_ACCOUNTS:
+        accounts[acct] = store_disco.get(acct, [])
+    return {"accounts": accounts, "capacity": STORE_DISCO_CAPACITY}
+
+@api_router.post("/store-discos/assign")
+async def assign_to_store_disco(data: StoreDiscoAssign, request: Request):
+    user = await get_current_user(request)
+    if data.account not in STORE_DISCO_ACCOUNTS:
+        raise HTTPException(status_code=400, detail="Invalid StoreDisco account")
+    
+    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
+    store_disco = user_doc.get("store_disco", {})
+    
+    # Check if brainrot is already assigned somewhere - remove it first
+    for acct in STORE_DISCO_ACCOUNTS:
+        acct_list = store_disco.get(acct, [])
+        if data.brainrot_id in acct_list:
+            acct_list.remove(data.brainrot_id)
+            store_disco[acct] = acct_list
+    
+    # Check capacity
+    target_list = store_disco.get(data.account, [])
+    if len(target_list) >= STORE_DISCO_CAPACITY:
+        raise HTTPException(status_code=400, detail=f"{data.account} is full ({STORE_DISCO_CAPACITY}/{STORE_DISCO_CAPACITY})")
+    
+    target_list.append(data.brainrot_id)
+    store_disco[data.account] = target_list
+    
+    await db.users.update_one(
+        {"_id": ObjectId(user["_id"])},
+        {"$set": {"store_disco": store_disco}}
+    )
+    
+    accounts = {}
+    for acct in STORE_DISCO_ACCOUNTS:
+        accounts[acct] = store_disco.get(acct, [])
+    return {"accounts": accounts, "capacity": STORE_DISCO_CAPACITY}
+
+@api_router.post("/store-discos/unassign")
+async def unassign_from_store_disco(data: StoreDiscoUnassign, request: Request):
+    user = await get_current_user(request)
+    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
+    store_disco = user_doc.get("store_disco", {})
+    
+    for acct in STORE_DISCO_ACCOUNTS:
+        acct_list = store_disco.get(acct, [])
+        if data.brainrot_id in acct_list:
+            acct_list.remove(data.brainrot_id)
+            store_disco[acct] = acct_list
+    
+    await db.users.update_one(
+        {"_id": ObjectId(user["_id"])},
+        {"$set": {"store_disco": store_disco}}
+    )
+    
+    accounts = {}
+    for acct in STORE_DISCO_ACCOUNTS:
+        accounts[acct] = store_disco.get(acct, [])
+    return {"accounts": accounts, "capacity": STORE_DISCO_CAPACITY}
 
 # Image proxy to bypass Fandom hotlink protection
 _image_cache = {}

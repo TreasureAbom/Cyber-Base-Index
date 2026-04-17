@@ -357,6 +357,206 @@ class TestImageProxy:
         print(f"All {len(data)} brainrots have image URLs")
 
 
+class TestStoreDiscos:
+    """StoreDisco feature tests - 12 accounts with 24 capacity each"""
+    
+    def test_get_store_discos_requires_auth(self):
+        """Test /store-discos requires authentication"""
+        response = requests.get(f"{BASE_URL}/api/store-discos")
+        assert response.status_code == 401, f"Should require auth: {response.status_code}"
+        print("/store-discos correctly requires authentication")
+    
+    def test_get_store_discos_returns_12_accounts(self):
+        """Test GET /store-discos returns 12 accounts with capacity 24"""
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        
+        response = session.get(f"{BASE_URL}/api/store-discos")
+        assert response.status_code == 200, f"Failed: {response.text}"
+        
+        data = response.json()
+        assert "accounts" in data, "Response missing 'accounts'"
+        assert "capacity" in data, "Response missing 'capacity'"
+        assert data["capacity"] == 24, f"Capacity should be 24, got {data['capacity']}"
+        
+        accounts = data["accounts"]
+        assert len(accounts) == 12, f"Should have 12 accounts, got {len(accounts)}"
+        
+        # Verify account names
+        for i in range(1, 13):
+            acct_name = f"StoreDisco{str(i).zfill(2)}"
+            assert acct_name in accounts, f"Missing account {acct_name}"
+            assert isinstance(accounts[acct_name], list), f"{acct_name} should be a list"
+        
+        print(f"GET /store-discos returns 12 accounts with capacity 24")
+    
+    def test_assign_brainrot_to_account(self):
+        """Test POST /store-discos/assign assigns a brainrot to an account"""
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        
+        # Assign brainrot_5 to StoreDisco03
+        response = session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_5",
+            "account": "StoreDisco03"
+        })
+        assert response.status_code == 200, f"Assign failed: {response.text}"
+        
+        data = response.json()
+        assert "accounts" in data, "Response missing 'accounts'"
+        assert "brainrot_5" in data["accounts"]["StoreDisco03"], "brainrot_5 should be in StoreDisco03"
+        
+        print("Successfully assigned brainrot_5 to StoreDisco03")
+    
+    def test_assign_moves_brainrot_from_old_account(self):
+        """Test assigning to new account removes from old account automatically"""
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        
+        # First assign brainrot_10 to StoreDisco01
+        session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_10",
+            "account": "StoreDisco01"
+        })
+        
+        # Now move to StoreDisco02
+        response = session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_10",
+            "account": "StoreDisco02"
+        })
+        assert response.status_code == 200, f"Move failed: {response.text}"
+        
+        data = response.json()
+        # Should be in new account
+        assert "brainrot_10" in data["accounts"]["StoreDisco02"], "brainrot_10 should be in StoreDisco02"
+        # Should NOT be in old account
+        assert "brainrot_10" not in data["accounts"]["StoreDisco01"], "brainrot_10 should NOT be in StoreDisco01"
+        
+        print("Successfully moved brainrot_10 from StoreDisco01 to StoreDisco02")
+    
+    def test_unassign_brainrot_from_account(self):
+        """Test POST /store-discos/unassign removes a brainrot from its account"""
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        
+        # First assign brainrot_15 to StoreDisco04
+        session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_15",
+            "account": "StoreDisco04"
+        })
+        
+        # Now unassign
+        response = session.post(f"{BASE_URL}/api/store-discos/unassign", json={
+            "brainrot_id": "brainrot_15"
+        })
+        assert response.status_code == 200, f"Unassign failed: {response.text}"
+        
+        data = response.json()
+        # Should NOT be in any account
+        for acct, ids in data["accounts"].items():
+            assert "brainrot_15" not in ids, f"brainrot_15 should not be in {acct}"
+        
+        print("Successfully unassigned brainrot_15")
+    
+    def test_assign_invalid_account_fails(self):
+        """Test assigning to invalid account returns 400"""
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        
+        response = session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_1",
+            "account": "InvalidAccount"
+        })
+        assert response.status_code == 400, f"Should fail with 400: {response.status_code}"
+        assert "invalid" in response.json().get("detail", "").lower()
+        
+        print("Invalid account correctly rejected")
+    
+    def test_capacity_limit_enforced(self):
+        """Test that capacity limit of 24 per account is enforced"""
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        
+        # Fill StoreDisco12 with 24 brainrots
+        for i in range(100, 124):
+            response = session.post(f"{BASE_URL}/api/store-discos/assign", json={
+                "brainrot_id": f"brainrot_{i}",
+                "account": "StoreDisco12"
+            })
+            assert response.status_code == 200, f"Failed to assign brainrot_{i}: {response.text}"
+        
+        # Verify it's full
+        sd_response = session.get(f"{BASE_URL}/api/store-discos")
+        sd_data = sd_response.json()
+        assert len(sd_data["accounts"]["StoreDisco12"]) == 24, "StoreDisco12 should have 24 items"
+        
+        # Try to add 25th - should fail
+        response = session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_200",
+            "account": "StoreDisco12"
+        })
+        assert response.status_code == 400, f"Should fail with 400 when full: {response.status_code}"
+        assert "full" in response.json().get("detail", "").lower()
+        
+        # Cleanup - unassign all from StoreDisco12
+        for i in range(100, 124):
+            session.post(f"{BASE_URL}/api/store-discos/unassign", json={
+                "brainrot_id": f"brainrot_{i}"
+            })
+        
+        print("Capacity limit of 24 correctly enforced")
+    
+    def test_no_duplicate_assignment(self):
+        """Test that a brainrot can only be on one account at a time"""
+        session = requests.Session()
+        session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        
+        # Assign brainrot_20 to StoreDisco05
+        session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_20",
+            "account": "StoreDisco05"
+        })
+        
+        # Assign same brainrot to StoreDisco06
+        response = session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": "brainrot_20",
+            "account": "StoreDisco06"
+        })
+        assert response.status_code == 200, f"Move should succeed: {response.text}"
+        
+        data = response.json()
+        # Count how many accounts have brainrot_20
+        count = sum(1 for ids in data["accounts"].values() if "brainrot_20" in ids)
+        assert count == 1, f"brainrot_20 should be in exactly 1 account, found in {count}"
+        assert "brainrot_20" in data["accounts"]["StoreDisco06"], "Should be in StoreDisco06"
+        
+        # Cleanup
+        session.post(f"{BASE_URL}/api/store-discos/unassign", json={"brainrot_id": "brainrot_20"})
+        
+        print("No duplicate assignment - brainrot can only be on one account")
+
+
 class TestBruteForceProtection:
     """Brute force protection tests"""
     
