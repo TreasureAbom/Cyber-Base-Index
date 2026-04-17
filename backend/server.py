@@ -242,20 +242,28 @@ async def get_rarities():
     order = ["common", "rare", "epic", "legendary", "mythic", "brainrot god", "secret", "og"]
     return [r for r in order if r in rarities]
 
-# User Progress Routes
+# Global Progress Routes (shared across all users)
+async def get_global_state():
+    """Get or create the single global state document"""
+    state = await db.global_state.find_one({"_id": "global"}, {"_id": 0})
+    if not state:
+        state = {"collected_brainrots": [], "store_disco": {}}
+        await db.global_state.insert_one({"_id": "global", **state})
+    return state
+
 @api_router.get("/progress")
 async def get_progress(request: Request):
-    user = await get_current_user(request)
-    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
-    collected = user_doc.get("collected_brainrots", [])
+    await get_current_user(request)
+    state = await get_global_state()
+    collected = state.get("collected_brainrots", [])
     total = await db.brainrots.count_documents({})
     return {"collected_ids": collected, "total": total, "collected_count": len(collected)}
 
 @api_router.post("/progress/toggle")
 async def toggle_collected(data: CollectionToggle, request: Request):
-    user = await get_current_user(request)
-    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
-    collected = user_doc.get("collected_brainrots", [])
+    await get_current_user(request)
+    state = await get_global_state()
+    collected = state.get("collected_brainrots", [])
     
     if data.brainrot_id in collected:
         collected.remove(data.brainrot_id)
@@ -264,21 +272,20 @@ async def toggle_collected(data: CollectionToggle, request: Request):
         collected.append(data.brainrot_id)
         action = "added"
     
-    await db.users.update_one(
-        {"_id": ObjectId(user["_id"])},
+    await db.global_state.update_one(
+        {"_id": "global"},
         {"$set": {"collected_brainrots": collected}}
     )
     
     total = await db.brainrots.count_documents({})
     return {"action": action, "collected_ids": collected, "total": total, "collected_count": len(collected)}
 
-# StoreDisco Routes
+# Global StoreDisco Routes (shared across all users)
 @api_router.get("/store-discos")
 async def get_store_discos(request: Request):
-    user = await get_current_user(request)
-    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
-    store_disco = user_doc.get("store_disco", {})
-    # Build response with all 12 accounts
+    await get_current_user(request)
+    state = await get_global_state()
+    store_disco = state.get("store_disco", {})
     accounts = {}
     for acct in STORE_DISCO_ACCOUNTS:
         accounts[acct] = store_disco.get(acct, [])
@@ -286,14 +293,14 @@ async def get_store_discos(request: Request):
 
 @api_router.post("/store-discos/assign")
 async def assign_to_store_disco(data: StoreDiscoAssign, request: Request):
-    user = await get_current_user(request)
+    await get_current_user(request)
     if data.account not in STORE_DISCO_ACCOUNTS:
         raise HTTPException(status_code=400, detail="Invalid StoreDisco account")
     
-    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
-    store_disco = user_doc.get("store_disco", {})
+    state = await get_global_state()
+    store_disco = state.get("store_disco", {})
     
-    # Check if brainrot is already assigned somewhere - remove it first
+    # Remove from any existing account first
     for acct in STORE_DISCO_ACCOUNTS:
         acct_list = store_disco.get(acct, [])
         if data.brainrot_id in acct_list:
@@ -308,8 +315,8 @@ async def assign_to_store_disco(data: StoreDiscoAssign, request: Request):
     target_list.append(data.brainrot_id)
     store_disco[data.account] = target_list
     
-    await db.users.update_one(
-        {"_id": ObjectId(user["_id"])},
+    await db.global_state.update_one(
+        {"_id": "global"},
         {"$set": {"store_disco": store_disco}}
     )
     
@@ -320,9 +327,9 @@ async def assign_to_store_disco(data: StoreDiscoAssign, request: Request):
 
 @api_router.post("/store-discos/unassign")
 async def unassign_from_store_disco(data: StoreDiscoUnassign, request: Request):
-    user = await get_current_user(request)
-    user_doc = await db.users.find_one({"_id": ObjectId(user["_id"])})
-    store_disco = user_doc.get("store_disco", {})
+    await get_current_user(request)
+    state = await get_global_state()
+    store_disco = state.get("store_disco", {})
     
     for acct in STORE_DISCO_ACCOUNTS:
         acct_list = store_disco.get(acct, [])
@@ -330,8 +337,8 @@ async def unassign_from_store_disco(data: StoreDiscoUnassign, request: Request):
             acct_list.remove(data.brainrot_id)
             store_disco[acct] = acct_list
     
-    await db.users.update_one(
-        {"_id": ObjectId(user["_id"])},
+    await db.global_state.update_one(
+        {"_id": "global"},
         {"$set": {"store_disco": store_disco}}
     )
     
@@ -612,7 +619,7 @@ BRAINROT_DATA = [
     {"name": "Cerberus", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
     {"name": "Celestial Pegasus", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "secret"},
     # OG
-    {"name": "Dragon Cannelloni", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
+    {"name": "Dragon Cannelloni", "source": "Obtainable", "acquisition_method": None, "rarity": "secret"},
     {"name": "Skibidi Toilet", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
     {"name": "Meowl", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
     {"name": "Strawberry Elephant", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},

@@ -557,6 +557,233 @@ class TestStoreDiscos:
         print("No duplicate assignment - brainrot can only be on one account")
 
 
+class TestDragonCannelloniRarity:
+    """Test Dragon Cannelloni rarity changed from 'og' to 'secret'"""
+    
+    def test_dragon_cannelloni_has_secret_rarity(self):
+        """Test that Dragon Cannelloni has rarity 'secret' (not 'og')"""
+        response = requests.get(f"{BASE_URL}/api/brainrots")
+        assert response.status_code == 200, f"Failed to get brainrots: {response.text}"
+        
+        data = response.json()
+        dragon_cannelloni = next((item for item in data if item["name"] == "Dragon Cannelloni"), None)
+        
+        assert dragon_cannelloni is not None, "Dragon Cannelloni not found in brainrots list"
+        assert dragon_cannelloni["rarity"] == "secret", f"Dragon Cannelloni rarity should be 'secret', got '{dragon_cannelloni['rarity']}'"
+        
+        print(f"Dragon Cannelloni has rarity: {dragon_cannelloni['rarity']}")
+
+
+class TestGlobalState:
+    """Test GLOBAL/SHARED state - all users see same collected brainrots and StoreDisco assignments"""
+    
+    # Friend user credentials (already registered)
+    FRIEND_EMAIL = "friend@test.com"
+    FRIEND_PASSWORD = "TestPass123!"
+    
+    def test_global_progress_admin_collects_friend_sees(self):
+        """Test: Admin collects a brainrot, friend sees the same collected brainrot"""
+        admin_session = requests.Session()
+        friend_session = requests.Session()
+        
+        # Login both users
+        admin_login = admin_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        assert admin_login.status_code == 200, f"Admin login failed: {admin_login.text}"
+        
+        friend_login = friend_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": self.FRIEND_EMAIL,
+            "password": self.FRIEND_PASSWORD
+        })
+        assert friend_login.status_code == 200, f"Friend login failed: {friend_login.text}"
+        
+        # Get initial state for both
+        admin_progress = admin_session.get(f"{BASE_URL}/api/progress").json()
+        friend_progress = friend_session.get(f"{BASE_URL}/api/progress").json()
+        
+        # Verify they see the same collected_ids (global state)
+        assert admin_progress["collected_ids"] == friend_progress["collected_ids"], \
+            f"Admin and Friend should see same collected_ids. Admin: {admin_progress['collected_ids']}, Friend: {friend_progress['collected_ids']}"
+        
+        # Admin toggles brainrot_50 (use a unique one to avoid conflicts)
+        test_brainrot = "brainrot_50"
+        was_collected = test_brainrot in admin_progress["collected_ids"]
+        
+        toggle_response = admin_session.post(f"{BASE_URL}/api/progress/toggle", json={
+            "brainrot_id": test_brainrot
+        })
+        assert toggle_response.status_code == 200, f"Toggle failed: {toggle_response.text}"
+        
+        # Friend should see the change
+        friend_progress_after = friend_session.get(f"{BASE_URL}/api/progress").json()
+        
+        if was_collected:
+            assert test_brainrot not in friend_progress_after["collected_ids"], \
+                f"Friend should see {test_brainrot} removed (global state)"
+        else:
+            assert test_brainrot in friend_progress_after["collected_ids"], \
+                f"Friend should see {test_brainrot} added (global state)"
+        
+        # Restore original state
+        admin_session.post(f"{BASE_URL}/api/progress/toggle", json={"brainrot_id": test_brainrot})
+        
+        print(f"GLOBAL STATE verified: Admin toggled {test_brainrot}, Friend saw the change")
+    
+    def test_global_progress_friend_collects_admin_sees(self):
+        """Test: Friend collects a brainrot, admin sees it too"""
+        admin_session = requests.Session()
+        friend_session = requests.Session()
+        
+        # Login both users
+        admin_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        friend_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": self.FRIEND_EMAIL,
+            "password": self.FRIEND_PASSWORD
+        })
+        
+        # Get initial state
+        initial_progress = admin_session.get(f"{BASE_URL}/api/progress").json()
+        
+        # Friend toggles brainrot_60
+        test_brainrot = "brainrot_60"
+        was_collected = test_brainrot in initial_progress["collected_ids"]
+        
+        toggle_response = friend_session.post(f"{BASE_URL}/api/progress/toggle", json={
+            "brainrot_id": test_brainrot
+        })
+        assert toggle_response.status_code == 200, f"Toggle failed: {toggle_response.text}"
+        
+        # Admin should see the change
+        admin_progress_after = admin_session.get(f"{BASE_URL}/api/progress").json()
+        
+        if was_collected:
+            assert test_brainrot not in admin_progress_after["collected_ids"], \
+                f"Admin should see {test_brainrot} removed (global state)"
+        else:
+            assert test_brainrot in admin_progress_after["collected_ids"], \
+                f"Admin should see {test_brainrot} added (global state)"
+        
+        # Restore original state
+        friend_session.post(f"{BASE_URL}/api/progress/toggle", json={"brainrot_id": test_brainrot})
+        
+        print(f"GLOBAL STATE verified: Friend toggled {test_brainrot}, Admin saw the change")
+    
+    def test_global_storedisco_admin_assigns_friend_sees(self):
+        """Test: Admin assigns to StoreDisco, friend sees same assignment"""
+        admin_session = requests.Session()
+        friend_session = requests.Session()
+        
+        # Login both users
+        admin_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        friend_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": self.FRIEND_EMAIL,
+            "password": self.FRIEND_PASSWORD
+        })
+        
+        # Admin assigns brainrot_70 to StoreDisco07
+        test_brainrot = "brainrot_70"
+        test_account = "StoreDisco07"
+        
+        assign_response = admin_session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": test_brainrot,
+            "account": test_account
+        })
+        assert assign_response.status_code == 200, f"Assign failed: {assign_response.text}"
+        
+        # Friend should see the same assignment
+        friend_sd = friend_session.get(f"{BASE_URL}/api/store-discos").json()
+        
+        assert test_brainrot in friend_sd["accounts"][test_account], \
+            f"Friend should see {test_brainrot} in {test_account} (global state)"
+        
+        # Cleanup
+        admin_session.post(f"{BASE_URL}/api/store-discos/unassign", json={"brainrot_id": test_brainrot})
+        
+        print(f"GLOBAL STATE verified: Admin assigned {test_brainrot} to {test_account}, Friend saw it")
+    
+    def test_global_storedisco_friend_assigns_admin_sees(self):
+        """Test: Friend assigns to StoreDisco, admin sees same assignment"""
+        admin_session = requests.Session()
+        friend_session = requests.Session()
+        
+        # Login both users
+        admin_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        friend_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": self.FRIEND_EMAIL,
+            "password": self.FRIEND_PASSWORD
+        })
+        
+        # Friend assigns brainrot_80 to StoreDisco08
+        test_brainrot = "brainrot_80"
+        test_account = "StoreDisco08"
+        
+        assign_response = friend_session.post(f"{BASE_URL}/api/store-discos/assign", json={
+            "brainrot_id": test_brainrot,
+            "account": test_account
+        })
+        assert assign_response.status_code == 200, f"Assign failed: {assign_response.text}"
+        
+        # Admin should see the same assignment
+        admin_sd = admin_session.get(f"{BASE_URL}/api/store-discos").json()
+        
+        assert test_brainrot in admin_sd["accounts"][test_account], \
+            f"Admin should see {test_brainrot} in {test_account} (global state)"
+        
+        # Cleanup
+        friend_session.post(f"{BASE_URL}/api/store-discos/unassign", json={"brainrot_id": test_brainrot})
+        
+        print(f"GLOBAL STATE verified: Friend assigned {test_brainrot} to {test_account}, Admin saw it")
+    
+    def test_global_state_both_users_see_identical_data(self):
+        """Test: Both users see identical collected_ids and StoreDisco assignments"""
+        admin_session = requests.Session()
+        friend_session = requests.Session()
+        
+        # Login both users
+        admin_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": ADMIN_EMAIL,
+            "password": ADMIN_PASSWORD
+        })
+        friend_session.post(f"{BASE_URL}/api/auth/login", json={
+            "email": self.FRIEND_EMAIL,
+            "password": self.FRIEND_PASSWORD
+        })
+        
+        # Get progress for both
+        admin_progress = admin_session.get(f"{BASE_URL}/api/progress").json()
+        friend_progress = friend_session.get(f"{BASE_URL}/api/progress").json()
+        
+        # Get StoreDisco for both
+        admin_sd = admin_session.get(f"{BASE_URL}/api/store-discos").json()
+        friend_sd = friend_session.get(f"{BASE_URL}/api/store-discos").json()
+        
+        # Verify identical progress
+        assert set(admin_progress["collected_ids"]) == set(friend_progress["collected_ids"]), \
+            "Admin and Friend should see identical collected_ids"
+        assert admin_progress["total"] == friend_progress["total"], \
+            "Admin and Friend should see same total"
+        
+        # Verify identical StoreDisco
+        for acct in admin_sd["accounts"]:
+            assert set(admin_sd["accounts"][acct]) == set(friend_sd["accounts"][acct]), \
+                f"Admin and Friend should see identical {acct} assignments"
+        
+        print(f"GLOBAL STATE verified: Both users see identical data")
+        print(f"  - Collected: {len(admin_progress['collected_ids'])} items")
+        print(f"  - Total: {admin_progress['total']} items")
+
+
 class TestBruteForceProtection:
     """Brute force protection tests"""
     
