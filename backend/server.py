@@ -529,7 +529,7 @@ async def send_chat(data: ChatMessage, request: Request):
 @api_router.get("/activity")
 async def get_activity(request: Request):
     await get_current_user(request)
-    activities = await db.activity.find({}, {"_id": 0}).sort("timestamp", -1).limit(20).to_list(20)
+    activities = await db.activity.find({}, {"_id": 0}).sort("timestamp", -1).limit(100).to_list(100)
     return activities
 
 # Missing Brainrots
@@ -882,32 +882,17 @@ async def seed_brainrots():
     logger.info(f"Seeded {len(brainrots_to_insert)} brainrots ({matched} with images)")
 
 async def seed_admin():
-    """Seed admin user if not exists"""
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@example.com")
-    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
-    existing = await db.users.find_one({"email": admin_email})
-    if existing is None:
-        hashed = hash_password(admin_password)
-        await db.users.insert_one({
-            "email": admin_email,
-            "password_hash": hashed,
-            "name": "Admin",
-            "role": "admin",
-            "collected_brainrots": [],
-            "created_at": datetime.now(timezone.utc)
-        })
-        logger.info(f"Created admin user: {admin_email}")
-    elif not verify_password(admin_password, existing["password_hash"]):
-        await db.users.update_one(
-            {"email": admin_email},
-            {"$set": {"password_hash": hash_password(admin_password)}}
-        )
-        logger.info(f"Updated admin password for: {admin_email}")
+    """No longer needed - master password auth"""
+    pass
 
 async def create_indexes():
     """Create MongoDB indexes"""
-    await db.users.create_index("email", unique=True)
-    await db.login_attempts.create_index("identifier")
+    # Drop old email index if exists
+    try:
+        await db.users.drop_index("email_1")
+    except Exception:
+        pass
+    await db.users.create_index("name", unique=True, sparse=True)
     await db.brainrots.create_index("id", unique=True)
     await db.brainrots.create_index("category")
     await db.brainrots.create_index("rarity")
@@ -917,21 +902,6 @@ async def startup_event():
     await create_indexes()
     await seed_admin()
     await seed_brainrots()
-    # Write test credentials
-    import os
-    os.makedirs("/app/memory", exist_ok=True)
-    with open("/app/memory/test_credentials.md", "w") as f:
-        f.write("# Test Credentials\n\n")
-        f.write("## Admin Account\n")
-        f.write(f"- Email: {os.environ.get('ADMIN_EMAIL', 'admin@example.com')}\n")
-        f.write(f"- Password: {os.environ.get('ADMIN_PASSWORD', 'admin123')}\n")
-        f.write("- Role: admin\n\n")
-        f.write("## Auth Endpoints\n")
-        f.write("- POST /api/auth/register\n")
-        f.write("- POST /api/auth/login\n")
-        f.write("- POST /api/auth/logout\n")
-        f.write("- GET /api/auth/me\n")
-        f.write("- POST /api/auth/refresh\n")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

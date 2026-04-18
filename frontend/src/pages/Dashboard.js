@@ -121,20 +121,60 @@ function MissingListModal({ brainrots, collectedIds, onClose }) {
   );
 }
 
-// Notification Banner
-function NotificationBanner({ activities }) {
-  const latest = activities[0];
-  if (!latest || latest.action !== 'added') return null;
-  const config = RARITY_CONFIG[latest.brainrot_rarity] || RARITY_CONFIG.common;
+// Notification Panel (Discord-style)
+function NotificationPanel({ activities, show, onToggle, unreadCount, onMarkRead }) {
+  if (!show) return null;
+
   return (
-    <div className="mb-4 p-3 border-2 flex items-center gap-3 animate-pulse" data-testid="notification-banner"
-      style={{ borderColor: config.bg + '80', backgroundColor: config.bg + '10' }}>
-      <Bell size={16} style={{ color: config.text }} />
-      <span className="font-mono text-sm text-white">
-        <span style={{ color: config.text }}>{latest.user_name}</span> collected{' '}
-        <span className="font-bold" style={{ color: config.text }}>{latest.brainrot_name}</span>
-      </span>
-      <span className="font-mono text-[10px] text-[#A1A1AA] ml-auto">{new Date(latest.timestamp).toLocaleTimeString()}</span>
+    <div className="fixed top-16 right-4 w-96 max-w-[calc(100vw-2rem)] z-50 bg-[#0f1729] border border-[#00d4ff]/30 shadow-[0_0_30px_rgba(0,212,255,0.1)] flex flex-col"
+      style={{ maxHeight: '70vh' }} data-testid="notification-panel">
+      <div className="p-3 border-b border-[#00d4ff]/15 flex items-center justify-between shrink-0">
+        <span className="font-heading text-sm text-[#00d4ff] uppercase tracking-wider">Notifications</span>
+        <div className="flex gap-2">
+          {unreadCount > 0 && (
+            <button onClick={onMarkRead}
+              className="font-mono text-[10px] text-[#A1A1AA] hover:text-[#00d4ff] uppercase transition-colors"
+              data-testid="mark-read-btn">Mark all read</button>
+          )}
+          <button onClick={onToggle} className="text-[#A1A1AA] hover:text-white"><X size={16} /></button>
+        </div>
+      </div>
+      <div className="overflow-y-auto flex-1 hidden-scrollbar">
+        {activities.length === 0 ? (
+          <div className="p-6 text-center">
+            <Bell size={24} className="text-[#A1A1AA]/30 mx-auto mb-2" />
+            <p className="font-mono text-xs text-[#A1A1AA]">No activity yet</p>
+          </div>
+        ) : (
+          activities.map((act, i) => {
+            const config = RARITY_CONFIG[act.brainrot_rarity] || RARITY_CONFIG.common;
+            const isAdd = act.action === 'added';
+            return (
+              <div key={i} className="px-3 py-2.5 border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors flex items-start gap-3"
+                data-testid={`notif-${i}`}>
+                <div className="w-7 h-7 shrink-0 flex items-center justify-center mt-0.5"
+                  style={{ backgroundColor: isAdd ? config.bg + '20' : 'rgba(239,68,68,0.1)' }}>
+                  {isAdd ? <Check size={12} style={{ color: config.text }} /> : <X size={12} className="text-red-400" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-mono text-xs text-white leading-relaxed">
+                    <span className="text-[#00d4ff]">{act.user_name}</span>
+                    {isAdd ? ' collected ' : ' removed '}
+                    <span className="font-bold" style={{ color: config.text }}>{act.brainrot_name}</span>
+                  </p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="inline-block px-1.5 py-px text-[8px] font-mono font-bold uppercase"
+                      style={{ backgroundColor: config.bg, color: '#000' }}>{config.label}</span>
+                    <span className="font-mono text-[9px] text-[#A1A1AA]">
+                      {new Date(act.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
@@ -470,6 +510,17 @@ export default function Dashboard() {
   const [showChat, setShowChat] = useState(false);
   const [showMissing, setShowMissing] = useState(false);
   const [activities, setActivities] = useState([]);
+  const [showNotifs, setShowNotifs] = useState(false);
+  const [lastSeenCount, setLastSeenCount] = useState(() => {
+    try { return parseInt(localStorage.getItem('cyberbase_seen_notifs') || '0'); } catch { return 0; }
+  });
+
+  const unreadCount = Math.max(0, activities.length - lastSeenCount);
+
+  const markAllRead = () => {
+    setLastSeenCount(activities.length);
+    try { localStorage.setItem('cyberbase_seen_notifs', String(activities.length)); } catch {}
+  };
 
   const storeAccountLookup = useMemo(() => {
     const lookup = {};
@@ -591,7 +642,16 @@ export default function Dashboard() {
             <p className="font-mono text-xs text-[#00d4ff]/60 uppercase tracking-wider mt-1">Collection Tracker // {estimatedTotal} Items</p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden sm:block font-mono text-sm text-[#A1A1AA]">{user?.name || user?.email}</span>
+            <span className="hidden sm:block font-mono text-sm text-[#A1A1AA]">{user?.name}</span>
+            <button onClick={() => { setShowNotifs(!showNotifs); if (!showNotifs) markAllRead(); }}
+              className={`relative bg-transparent font-mono uppercase px-3 py-2 border-2 transition-all flex items-center gap-2 text-xs ${showNotifs ? 'border-[#00d4ff] text-[#00d4ff]' : 'border-[#00d4ff]/30 text-white hover:border-[#00d4ff] hover:text-[#00d4ff]'}`}
+              data-testid="notif-bell-btn">
+              <Bell size={16} />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] flex items-center justify-center bg-[#ef4444] text-white font-mono text-[10px] font-bold px-1 animate-bounce"
+                  data-testid="notif-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+              )}
+            </button>
             <button onClick={() => setShowMissing(true)}
               className="bg-transparent text-white font-mono uppercase px-3 py-2 border-2 border-[#00d4ff]/30 hover:border-[#00d4ff] hover:text-[#00d4ff] transition-all flex items-center gap-2 text-xs"
               data-testid="missing-list-btn">
@@ -617,9 +677,6 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-[1800px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
-        {/* Notification */}
-        <NotificationBanner activities={activities} />
-
         <ProgressBar collected={collectedIds.length} total={estimatedTotal} />
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
@@ -688,6 +745,8 @@ export default function Dashboard() {
         <MissingListModal brainrots={brainrots} collectedIds={collectedIds} onClose={() => setShowMissing(false)} />
       )}
       <ChatPanel show={showChat} onToggle={() => setShowChat(false)} />
+      <NotificationPanel activities={activities} show={showNotifs}
+        onToggle={() => setShowNotifs(false)} unreadCount={unreadCount} onMarkRead={markAllRead} />
     </div>
   );
 }
