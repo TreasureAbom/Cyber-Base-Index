@@ -522,6 +522,11 @@ export default function Dashboard() {
     try { localStorage.setItem('cyberbase_seen_notifs', String(activities.length)); } catch {}
   };
 
+  // Update browser tab title with unread count (Discord-style)
+  useEffect(() => {
+    document.title = unreadCount > 0 ? `(${unreadCount}) Cyber Base Tracker` : 'Cyber Base Tracker';
+  }, [unreadCount]);
+
   const storeAccountLookup = useMemo(() => {
     const lookup = {};
     Object.entries(storeDiscos).forEach(([acct, ids]) => { ids.forEach(id => { lookup[id] = acct; }); });
