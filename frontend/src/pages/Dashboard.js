@@ -608,8 +608,10 @@ export default function Dashboard() {
     } catch (e) { console.error('Failed to unassign:', e); }
   }, []);
 
+  const RARITY_ORDER = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4, 'brainrot god': 5, secret: 6, og: 7 };
+
   const filteredBrainrots = useMemo(() => {
-    return brainrots.filter((item) => {
+    const filtered = brainrots.filter((item) => {
       if (searchQuery && !item.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
       if (sourceFilter !== 'All' && item.source !== sourceFilter) return false;
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.category)) return false;
@@ -617,6 +619,9 @@ export default function Dashboard() {
       if (sdFilterAccount) { const acctIds = storeDiscos[sdFilterAccount] || []; if (!acctIds.includes(item.id)) return false; }
       return true;
     });
+    // Sort by rarity low to high
+    filtered.sort((a, b) => (RARITY_ORDER[a.rarity] || 0) - (RARITY_ORDER[b.rarity] || 0));
+    return filtered;
   }, [brainrots, searchQuery, sourceFilter, selectedCategories, selectedRarities, sdFilterAccount, storeDiscos]);
 
   const toggleCategory = (c) => setSelectedCategories(p => p.includes(c) ? p.filter(x => x !== c) : [...p, c]);
