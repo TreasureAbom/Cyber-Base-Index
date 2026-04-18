@@ -516,6 +516,7 @@ export default function Dashboard() {
     try {
       const { data } = await axios.post(`${API}/progress/toggle`, { brainrot_id: brainrotId }, { withCredentials: true });
       setCollectedIds(data.collected_ids);
+      if (data.store_disco) setStoreDiscos(data.store_disco);
       fetchActivity();
     } catch (e) { console.error('Failed to toggle:', e); }
   };

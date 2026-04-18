@@ -405,14 +405,24 @@ async def toggle_collected(data: CollectionToggle, request: Request):
     if data.brainrot_id in collected:
         collected.remove(data.brainrot_id)
         action = "removed"
+        # Also remove from StoreDisco when uncollecting
+        store_disco = state.get("store_disco", {})
+        for acct in STORE_DISCO_ACCOUNTS:
+            acct_list = store_disco.get(acct, [])
+            if data.brainrot_id in acct_list:
+                acct_list.remove(data.brainrot_id)
+                store_disco[acct] = acct_list
+        await db.global_state.update_one(
+            {"_id": "global"},
+            {"$set": {"collected_brainrots": collected, "store_disco": store_disco}}
+        )
     else:
         collected.append(data.brainrot_id)
         action = "added"
-    
-    await db.global_state.update_one(
-        {"_id": "global"},
-        {"$set": {"collected_brainrots": collected}}
-    )
+        await db.global_state.update_one(
+            {"_id": "global"},
+            {"$set": {"collected_brainrots": collected}}
+        )
     
     # Log activity
     brainrot = await db.brainrots.find_one({"id": data.brainrot_id}, {"_id": 0, "name": 1, "rarity": 1})
@@ -429,8 +439,15 @@ async def toggle_collected(data: CollectionToggle, request: Request):
     }
     await db.activity.insert_one(activity)
     
+    # Return updated StoreDisco too
+    updated_state = await get_global_state()
+    sd = updated_state.get("store_disco", {})
+    accounts = {}
+    for acct in STORE_DISCO_ACCOUNTS:
+        accounts[acct] = sd.get(acct, [])
+    
     total = await db.brainrots.count_documents({})
-    return {"action": action, "collected_ids": collected, "total": total, "collected_count": len(collected)}
+    return {"action": action, "collected_ids": collected, "total": total, "collected_count": len(collected), "store_disco": accounts}
 
 # Global StoreDisco Routes (shared across all users)
 @api_router.get("/store-discos")
