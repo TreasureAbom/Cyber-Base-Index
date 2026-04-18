@@ -828,6 +828,105 @@ BRAINROT_DATA = [
     {"name": "Tirilikalika Bros", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
     {"name": "Los Noobinis", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "rare"},
     {"name": "Bandito Axolito", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "rare"},
+    # New from PDF - Common
+    {"name": "Noobini Santanini", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "common"},
+    {"name": "Raccooni Jandelini", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "common"},
+    {"name": "Tartaragno", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "common"},
+    {"name": "Pipi Corni", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "common"},
+    {"name": "Holy Arepa", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "common"},
+    {"name": "Cupcake Koala", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "common"},
+    {"name": "Frogo Elfo", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "common"},
+    {"name": "Pipi Avocado", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "common"},
+    {"name": "Pengolino Nuvoletto", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "common"},
+    {"name": "Pinealotto Fruttarino", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "common"},
+    # New from PDF - Rare
+    {"name": "Malame Amarele", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "rare"},
+    {"name": "Ti Ti Ti Sahur", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "rare"},
+    {"name": "Mangolini Parrocini", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "rare"},
+    {"name": "Frogato Pirato", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "rare"},
+    {"name": "Gato Celesto", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "rare"},
+    {"name": "Doi Doi Do", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "rare"},
+    {"name": "Penguin Tree", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "rare"},
+    {"name": "Penguino Cocosino", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "rare"},
+    {"name": "Mummio Rappitto", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "rare"},
+    # New from PDF - Epic
+    {"name": "Clickerino Crabo", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "epic"},
+    {"name": "Caramello Filtrello", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "epic"},
+    {"name": "Cocosini Mama", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "epic"},
+    {"name": "Quackula", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "epic"},
+    {"name": "Pi Pi Watermelon", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "epic"},
+    {"name": "Buho del Cielo", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "epic"},
+    {"name": "Chocco Bunny", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "epic"},
+    {"name": "Sigma Girl", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "epic"},
+    {"name": "Sealo Regalo", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "epic"},
+    {"name": "Electro Quacko", "source": "Obtainable", "acquisition_method": "Craft Machine", "rarity": "epic"},
+    {"name": "Buho de Fuego", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "epic"},
+    {"name": "Seraphino Gruyero", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "epic"},
+    # New from PDF - Legendary
+    {"name": "Brutto Gialutto", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "legendary"},
+    {"name": "Avocadorilla", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "legendary"},
+    {"name": "Gorillo Subwoofero", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "legendary"},
+    {"name": "Stoppo Luminino", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "legendary"},
+    {"name": "Tob Tobi Tobi", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "legendary"},
+    {"name": "Ganganzelli Trulala", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "legendary"},
+    {"name": "Rhino Helicopterino", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "legendary"},
+    {"name": "Magi Ribbitini", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "legendary"},
+    {"name": "Spongini Quackini", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "legendary"},
+    {"name": "Harpuccino", "source": "Unobtainable", "acquisition_method": "Admin Lucky Block", "rarity": "legendary"},
+    {"name": "Centrucci Nuclucci", "source": "Obtainable", "acquisition_method": "Lucky Block", "rarity": "legendary"},
+    {"name": "Jacko Spaventosa", "source": "Obtainable", "acquisition_method": "Witch Fuse", "rarity": "legendary"},
+    {"name": "Berenjello Angello", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "legendary"},
+    {"name": "Orbi Mochi", "source": "Obtainable", "acquisition_method": "Craft Machine", "rarity": "legendary"},
+    {"name": "Gattatino Nyanino", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "legendary"},
+    {"name": "Matteo", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "legendary"},
+    {"name": "Money Money Man", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "legendary"},
+    {"name": "Espresso Signora", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "legendary"},
+    {"name": "Unclito Samito", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "legendary"},
+    {"name": "Tukanno Bananno", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "legendary"},
+    {"name": "Extinct Ballerina", "source": "Unobtainable", "acquisition_method": "Extinct Event", "rarity": "legendary"},
+    {"name": "Vampira Cappuccina", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "legendary"},
+    {"name": "Jacko Jack Jack", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "legendary"},
+    {"name": "Divino Platypio", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "legendary"},
+    {"name": "Las Capuchinas", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "legendary"},
+    {"name": "Pineaplino", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "legendary"},
+    {"name": "Ballerina Peppermintina", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "legendary"},
+    {"name": "Brr es Teh Patipum", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "legendary"},
+    # New from PDF - Mythic
+    {"name": "Mummy Ambalabu", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Trenoturbo Axolotrico 9000", "source": "Obtainable", "acquisition_method": "Craft Machine", "rarity": "mythic"},
+    {"name": "Tartaruga Cisterna", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "mythic"},
+    {"name": "Snailenzo", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Lazy Ducky", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "mythic"},
+    {"name": "Tootini Shrimpini", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "mythic"},
+    {"name": "Frio Ninja", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Buho de Noelo", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "mythic"},
+    {"name": "Piccionetta Macchina", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "mythic"},
+    {"name": "Boba Panda", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "mythic"},
+    {"name": "Chrismasmamat", "source": "Obtainable", "acquisition_method": "Festive Lucky Block", "rarity": "mythic"},
+    {"name": "Astrolero Cervalero", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "mythic"},
+    {"name": "Anpali Babel", "source": "Unobtainable", "acquisition_method": "Brainrot Trader", "rarity": "mythic"},
+    {"name": "Cappuccino Clownino", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Patteo", "source": "Obtainable", "acquisition_method": "Leprechaun Lucky Block", "rarity": "mythic"},
+    {"name": "Skull Skull Skull", "source": "Unobtainable", "acquisition_method": "LTM", "rarity": "mythic"},
+    {"name": "Cocoa Assassino", "source": "Unobtainable", "acquisition_method": "Santa Fuse", "rarity": "mythic"},
+    {"name": "Pandanini Frostini", "source": "Unobtainable", "acquisition_method": "Festive Lucky Block", "rarity": "mythic"},
+    {"name": "Dolphini Jetskini", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "mythic"},
+    {"name": "Karkerheart Luvkur", "source": "Unobtainable", "acquisition_method": "Heart Lucky Block", "rarity": "mythic"},
+    {"name": "Clovkur Kurkur", "source": "Unobtainable", "acquisition_method": "Leprechaun Lucky Block", "rarity": "mythic"},
+    {"name": "Jackorilla", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "mythic"},
+    {"name": "Trenostruzzo Turbo 4000", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "mythic"},
+    {"name": "Agarrini la Palini", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "mythic"},
+    {"name": "Fragola La La La", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "mythic"},
+    {"name": "Vulturino Skeletono", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Extinct Matteo", "source": "Unobtainable", "acquisition_method": "Extinct Event", "rarity": "mythic"},
+    {"name": "Las Tralaleritas", "source": "Obtainable", "acquisition_method": None, "rarity": "mythic"},
+    {"name": "Rocco Disco", "source": "Unobtainable", "acquisition_method": "Event", "rarity": "mythic"},
+    {"name": "Pumpkini Spyderini", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Frankentteo", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Karker Sahur", "source": "Unobtainable", "acquisition_method": "Craft Machine", "rarity": "mythic"},
+    {"name": "Triplito Tralaleritos", "source": "Unobtainable", "acquisition_method": "Festive Lucky Block", "rarity": "mythic"},
+    {"name": "Trickolino", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
+    {"name": "Paradiso Axolottino", "source": "Obtainable", "acquisition_method": "Divine Fuse", "rarity": "mythic"},
 ]
 
 def categorize_brainrot(item):
@@ -869,29 +968,44 @@ def categorize_brainrot(item):
     return "Other"
 
 async def seed_brainrots():
-    """Seed brainrot collection - always refresh"""
+    """Seed brainrot collection - only add missing ones, preserve manually added"""
     from brainrot_images import BRAINROT_IMAGE_MAP
-    # Clear existing and reseed
-    await db.brainrots.delete_many({})
-    brainrots_to_insert = []
-    matched = 0
-    for i, item in enumerate(BRAINROT_DATA):
-        raw_url = BRAINROT_IMAGE_MAP.get(item["name"])
-        image_url = f"{raw_url}/revision/latest?cb=20250101000000" if raw_url else None
-        if image_url:
-            matched += 1
-        brainrot = {
-            "id": f"brainrot_{i+1}",
-            "name": item["name"],
-            "source": item["source"],
-            "acquisition_method": item["acquisition_method"],
-            "category": categorize_brainrot(item),
-            "rarity": item["rarity"],
-            "image_url": image_url
-        }
-        brainrots_to_insert.append(brainrot)
-    await db.brainrots.insert_many(brainrots_to_insert)
-    logger.info(f"Seeded {len(brainrots_to_insert)} brainrots ({matched} with images)")
+    existing_ids = set()
+    existing_names = set()
+    async for doc in db.brainrots.find({}, {"id": 1, "name": 1}):
+        existing_ids.add(doc["id"])
+        existing_names.add(doc["name"])
+    
+    # Find the highest existing ID number
+    max_num = 0
+    for eid in existing_ids:
+        try:
+            num = int(eid.split("_")[1])
+            if num > max_num:
+                max_num = num
+        except (IndexError, ValueError):
+            pass
+    
+    added = 0
+    for item in BRAINROT_DATA:
+        if item["name"] not in existing_names:
+            max_num += 1
+            raw_url = BRAINROT_IMAGE_MAP.get(item["name"])
+            image_url = f"{raw_url}/revision/latest?cb=20250101000000" if raw_url else None
+            brainrot = {
+                "id": f"brainrot_{max_num}",
+                "name": item["name"],
+                "source": item["source"],
+                "acquisition_method": item["acquisition_method"],
+                "category": categorize_brainrot(item),
+                "rarity": item["rarity"],
+                "image_url": image_url
+            }
+            await db.brainrots.insert_one(brainrot)
+            added += 1
+    
+    total = await db.brainrots.count_documents({})
+    logger.info(f"Brainrots: {total} total ({added} newly added)")
 
 async def seed_admin():
     """No longer needed - master password auth"""
