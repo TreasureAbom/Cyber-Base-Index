@@ -1,19 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
-function formatApiErrorDetail(detail) {
-  if (detail == null) return "Something went wrong. Please try again.";
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail))
-    return detail.map((e) => (e && typeof e.msg === "string" ? e.msg : JSON.stringify(e))).filter(Boolean).join(" ");
-  if (detail && typeof detail.msg === "string") return detail.msg;
-  return String(detail);
-}
-
 export default function Login() {
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -24,12 +15,14 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!username.trim()) { setError('Enter a username'); return; }
     setIsLoading(true);
     try {
-      await login(email, password);
+      await login(username.trim(), password);
       navigate('/');
     } catch (e) {
-      setError(formatApiErrorDetail(e.response?.data?.detail) || e.message);
+      const detail = e.response?.data?.detail;
+      setError(typeof detail === 'string' ? detail : 'Invalid password');
     } finally {
       setIsLoading(false);
     }
@@ -47,7 +40,7 @@ export default function Login() {
         </div>
 
         <div className="neon-card p-6 sm:p-8 animate-fade-in-up stagger-1 animate-border-glow" style={{ opacity: 0 }}>
-          <h2 className="font-heading text-lg text-[#00d4ff] uppercase tracking-wider mb-6">Sign In</h2>
+          <h2 className="font-heading text-lg text-[#00d4ff] uppercase tracking-wider mb-6">Enter Base</h2>
 
           {error && (
             <div className="bg-red-500/5 border border-red-500/40 text-red-400 px-4 py-3 mb-6 font-mono text-sm" data-testid="login-error">{error}</div>
@@ -55,15 +48,15 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block font-mono text-[10px] text-[#64748b] uppercase tracking-[0.2em] mb-2">Email</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                className="cyber-input" placeholder="your@email.com" required data-testid="login-email-input" />
+              <label className="block font-mono text-[10px] text-[#64748b] uppercase tracking-[0.2em] mb-2">Username</label>
+              <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
+                className="cyber-input" placeholder="Choose a display name" required autoFocus data-testid="login-username-input" />
             </div>
             <div>
               <label className="block font-mono text-[10px] text-[#64748b] uppercase tracking-[0.2em] mb-2">Password</label>
               <div className="relative">
                 <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
-                  className="cyber-input pr-12" placeholder="Enter password" required data-testid="login-password-input" />
+                  className="cyber-input pr-12" placeholder="Enter access code" required data-testid="login-password-input" />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#00d4ff] transition-colors"
                   data-testid="login-toggle-password">
@@ -74,16 +67,9 @@ export default function Login() {
             <button type="submit" disabled={isLoading}
               className="w-full bg-[#00d4ff] text-[#030712] font-heading uppercase tracking-wider text-sm px-6 py-3.5 hover:bg-[#00b8db] hover:shadow-[0_0_25px_rgba(0,212,255,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="login-submit-button">
-              {isLoading ? (<><Loader2 className="animate-spin inline mr-2" size={18} />Connecting...</>) : 'Access Terminal'}
+              {isLoading ? (<><Loader2 className="animate-spin inline mr-2" size={18} />Connecting...</>) : 'Access Base'}
             </button>
           </form>
-
-          <div className="mt-6 pt-5 border-t border-[#00d4ff]/10 text-center">
-            <p className="text-[#64748b] font-mono text-xs">
-              No account?{' '}
-              <Link to="/register" className="text-[#00d4ff] hover:text-white transition-colors" data-testid="login-register-link">Register here</Link>
-            </p>
-          </div>
         </div>
       </div>
     </div>

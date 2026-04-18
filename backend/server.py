@@ -78,19 +78,19 @@ async def get_current_user(request: Request) -> dict:
 
 # Pydantic Models
 class UserRegister(BaseModel):
-    email: EmailStr
+    username: str
     password: str
-    name: str
 
 class UserLogin(BaseModel):
-    email: EmailStr
+    username: str
     password: str
 
 class UserResponse(BaseModel):
     id: str
-    email: str
     name: str
     role: str
+
+MASTER_PASSWORD = "TreasureCyberIndex"
 
 class BrainrotItem(BaseModel):
     id: str
@@ -147,69 +147,58 @@ api_router = APIRouter(prefix="/api")
 auth_router = APIRouter(prefix="/auth")
 
 @auth_router.post("/register")
-async def register(user_data: UserRegister, response: Response):
-    email = user_data.email.lower()
-    existing = await db.users.find_one({"email": email})
-    if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
+async def register(user_data: UserRegister, request: Request, response: Response):
+    # Register is the same as login with master password
+    username = user_data.username.strip()
+    if not username:
+        raise HTTPException(status_code=400, detail="Username is required")
+    if user_data.password != MASTER_PASSWORD:
+        raise HTTPException(status_code=401, detail="Invalid password")
     
-    hashed = hash_password(user_data.password)
-    user_doc = {
-        "email": email,
-        "password_hash": hashed,
-        "name": user_data.name,
-        "role": "user",
-        "collected_brainrots": [],
-        "created_at": datetime.now(timezone.utc)
-    }
-    result = await db.users.insert_one(user_doc)
-    user_id = str(result.inserted_id)
+    user = await db.users.find_one({"name": username})
+    if not user:
+        user_doc = {"name": username, "role": "user", "created_at": datetime.now(timezone.utc)}
+        result = await db.users.insert_one(user_doc)
+        user_id = str(result.inserted_id)
+    else:
+        user_id = str(user["_id"])
     
-    access_token = create_access_token(user_id, email)
+    access_token = create_access_token(user_id, username)
     refresh_token = create_refresh_token(user_id)
-    
     response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=900, path="/")
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
-    
-    return {"id": user_id, "email": email, "name": user_data.name, "role": "user"}
+    return {"id": user_id, "name": username, "role": "user"}
 
 @auth_router.post("/login")
 async def login(user_data: UserLogin, request: Request, response: Response):
-    email = user_data.email.lower()
-    ip = request.client.host if request.client else "unknown"
-    identifier = f"{ip}:{email}"
+    username = user_data.username.strip()
+    if not username:
+        raise HTTPException(status_code=400, detail="Username is required")
     
-    # Check brute force
-    attempt = await db.login_attempts.find_one({"identifier": identifier})
-    if attempt and attempt.get("count", 0) >= 5:
-        lockout_until = attempt.get("locked_until")
-        if lockout_until and datetime.now(timezone.utc) < lockout_until:
-            raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
+    # Check master password
+    if user_data.password != MASTER_PASSWORD:
+        raise HTTPException(status_code=401, detail="Invalid password")
     
-    user = await db.users.find_one({"email": email})
-    if not user or not verify_password(user_data.password, user["password_hash"]):
-        # Increment failed attempts
-        await db.login_attempts.update_one(
-            {"identifier": identifier},
-            {
-                "$inc": {"count": 1},
-                "$set": {"locked_until": datetime.now(timezone.utc) + timedelta(minutes=15)}
-            },
-            upsert=True
-        )
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+    # Find or create user by username
+    user = await db.users.find_one({"name": username})
+    if not user:
+        user_doc = {
+            "name": username,
+            "role": "user",
+            "created_at": datetime.now(timezone.utc)
+        }
+        result = await db.users.insert_one(user_doc)
+        user_id = str(result.inserted_id)
+    else:
+        user_id = str(user["_id"])
     
-    # Clear failed attempts on success
-    await db.login_attempts.delete_one({"identifier": identifier})
-    
-    user_id = str(user["_id"])
-    access_token = create_access_token(user_id, email)
+    access_token = create_access_token(user_id, username)
     refresh_token = create_refresh_token(user_id)
     
     response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=900, path="/")
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=604800, path="/")
     
-    return {"id": user_id, "email": user["email"], "name": user["name"], "role": user.get("role", "user")}
+    return {"id": user_id, "name": username, "role": user.get("role", "user") if user else "user"}
 
 @auth_router.post("/logout")
 async def logout(response: Response):
@@ -220,7 +209,7 @@ async def logout(response: Response):
 @auth_router.get("/me")
 async def get_me(request: Request):
     user = await get_current_user(request)
-    return {"id": user["_id"], "email": user["email"], "name": user["name"], "role": user.get("role", "user")}
+    return {"id": user["_id"], "name": user.get("name", "Unknown"), "role": user.get("role", "user")}
 
 @auth_router.post("/refresh")
 async def refresh_token(request: Request, response: Response):
@@ -236,7 +225,7 @@ async def refresh_token(request: Request, response: Response):
             raise HTTPException(status_code=401, detail="User not found")
         
         user_id = str(user["_id"])
-        access_token = create_access_token(user_id, user["email"])
+        access_token = create_access_token(user_id, user.get("name", ""))
         response.set_cookie(key="access_token", value=access_token, httponly=True, secure=False, samesite="lax", max_age=900, path="/")
         return {"message": "Token refreshed"}
     except jwt.ExpiredSignatureError:

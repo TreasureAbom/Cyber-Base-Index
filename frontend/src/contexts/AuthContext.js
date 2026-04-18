@@ -82,14 +82,14 @@ export function AuthProvider({ children }) {
     return () => axios.interceptors.response.eject(interceptor);
   }, [tryRefresh]);
 
-  const login = async (email, password) => {
-    const { data } = await axios.post(`${API}/auth/login`, { email, password }, { withCredentials: true });
+  const login = async (username, password) => {
+    const { data } = await axios.post(`${API}/auth/login`, { username, password }, { withCredentials: true });
     setUser(data);
     return data;
   };
 
-  const register = async (email, password, name) => {
-    const { data } = await axios.post(`${API}/auth/register`, { email, password, name }, { withCredentials: true });
+  const register = async (username, password) => {
+    const { data } = await axios.post(`${API}/auth/register`, { username, password }, { withCredentials: true });
     setUser(data);
     return data;
   };
