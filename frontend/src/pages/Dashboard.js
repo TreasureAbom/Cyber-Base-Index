@@ -484,6 +484,22 @@ export default function Dashboard() {
     } catch (e) { /* ignore */ }
   }, []);
 
+  const refreshGlobalState = useCallback(async () => {
+    try {
+      const [progressRes, sdRes, brainrotsRes, settingsRes] = await Promise.all([
+        axios.get(`${API}/progress`, { withCredentials: true }),
+        axios.get(`${API}/store-discos`, { withCredentials: true }),
+        axios.get(`${API}/brainrots`, { withCredentials: true }),
+        axios.get(`${API}/settings`, { withCredentials: true }),
+      ]);
+      setCollectedIds(progressRes.data.collected_ids);
+      setTotal(progressRes.data.total);
+      setStoreDiscos(sdRes.data.accounts);
+      setBrainrots(brainrotsRes.data);
+      setEstimatedTotal(settingsRes.data.estimated_total || progressRes.data.total);
+    } catch (e) { /* ignore */ }
+  }, []);
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -508,9 +524,10 @@ export default function Dashboard() {
     };
     fetchData();
     fetchActivity();
-    const interval = setInterval(fetchActivity, 8000);
+    // Poll every 6 seconds - syncs collection, StoreDisco, brainrots, and activity for all users
+    const interval = setInterval(() => { refreshGlobalState(); fetchActivity(); }, 6000);
     return () => clearInterval(interval);
-  }, [fetchActivity]);
+  }, [fetchActivity, refreshGlobalState]);
 
   const toggleCollected = async (brainrotId) => {
     try {
