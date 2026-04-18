@@ -116,6 +116,26 @@ class StoreDiscoAssign(BaseModel):
 class StoreDiscoUnassign(BaseModel):
     brainrot_id: str
 
+class BrainrotCreate(BaseModel):
+    name: str
+    source: str = "Obtainable"
+    acquisition_method: Optional[str] = None
+    rarity: str = "common"
+    category: Optional[str] = None
+
+class BrainrotUpdate(BaseModel):
+    name: Optional[str] = None
+    source: Optional[str] = None
+    acquisition_method: Optional[str] = None
+    rarity: Optional[str] = None
+    category: Optional[str] = None
+
+class SettingsUpdate(BaseModel):
+    estimated_total: Optional[int] = None
+
+class ChatMessage(BaseModel):
+    message: str
+
 STORE_DISCO_ACCOUNTS = [f"StoreDisco{str(i).zfill(2)}" for i in range(1, 13)]
 STORE_DISCO_CAPACITY = 24
 
@@ -238,9 +258,126 @@ async def get_categories():
 @api_router.get("/brainrots/rarities")
 async def get_rarities():
     rarities = await db.brainrots.distinct("rarity")
-    # Return in order
     order = ["common", "rare", "epic", "legendary", "mythic", "brainrot god", "secret", "og"]
     return [r for r in order if r in rarities]
+
+# Settings
+@api_router.get("/settings")
+async def get_settings():
+    settings = await db.settings.find_one({"_id": "global"}, {"_id": 0})
+    if not settings:
+        total = await db.brainrots.count_documents({})
+        settings = {"estimated_total": total}
+        await db.settings.insert_one({"_id": "global", **settings})
+    return settings
+
+@api_router.put("/settings")
+async def update_settings(data: SettingsUpdate, request: Request):
+    await get_current_user(request)
+    update = {}
+    if data.estimated_total is not None:
+        update["estimated_total"] = data.estimated_total
+    if update:
+        await db.settings.update_one({"_id": "global"}, {"$set": update}, upsert=True)
+    settings = await db.settings.find_one({"_id": "global"}, {"_id": 0})
+    return settings
+
+# Brainrot CRUD
+@api_router.post("/brainrots")
+async def create_brainrot(data: BrainrotCreate, request: Request):
+    await get_current_user(request)
+    # Generate next ID - get all IDs and find max numerically (string sort doesn't work for numeric IDs)
+    all_ids = await db.brainrots.find({}, {"id": 1, "_id": 0}).to_list(500)
+    if all_ids:
+        max_num = max(int(item["id"].split("_")[1]) for item in all_ids)
+        new_id = f"brainrot_{max_num + 1}"
+    else:
+        new_id = "brainrot_1"
+
+    category = data.category
+    if not category:
+        category = categorize_brainrot({"acquisition_method": data.acquisition_method})
+
+    # Try to fetch image from wiki
+    image_url = None
+    try:
+        import urllib.parse
+        title = data.name.replace(" ", "_")
+        api_url = f"https://stealabrainrot.fandom.com/api.php?action=query&titles={urllib.parse.quote(title)}&prop=pageimages&format=json&pithumbsize=400"
+        client = await get_http_client()
+        resp = await client.get(api_url)
+        pages = resp.json().get("query", {}).get("pages", {})
+        for page_data in pages.values():
+            thumb = page_data.get("thumbnail", {})
+            if thumb:
+                import re
+                base_match = re.match(r'(https://static\.wikia\.nocookie\.net/stealabr/images/[^/]+/[^/]+/[^/]+)', thumb.get("source", ""))
+                if base_match:
+                    image_url = base_match.group(1) + "/revision/latest"
+    except Exception:
+        pass
+
+    brainrot = {
+        "id": new_id,
+        "name": data.name,
+        "source": data.source,
+        "acquisition_method": data.acquisition_method,
+        "category": category,
+        "rarity": data.rarity,
+        "image_url": image_url
+    }
+    await db.brainrots.insert_one(brainrot)
+    brainrot.pop("_id", None)
+    return brainrot
+
+@api_router.put("/brainrots/{brainrot_id}")
+async def update_brainrot(brainrot_id: str, data: BrainrotUpdate, request: Request):
+    await get_current_user(request)
+    existing = await db.brainrots.find_one({"id": brainrot_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Brainrot not found")
+
+    update = {}
+    if data.name is not None:
+        update["name"] = data.name
+    if data.source is not None:
+        update["source"] = data.source
+    if data.acquisition_method is not None:
+        update["acquisition_method"] = data.acquisition_method if data.acquisition_method != "" else None
+    if data.rarity is not None:
+        update["rarity"] = data.rarity
+    if data.category is not None:
+        update["category"] = data.category
+
+    if update:
+        await db.brainrots.update_one({"id": brainrot_id}, {"$set": update})
+
+    result = await db.brainrots.find_one({"id": brainrot_id}, {"_id": 0})
+    return result
+
+@api_router.delete("/brainrots/{brainrot_id}")
+async def delete_brainrot(brainrot_id: str, request: Request):
+    await get_current_user(request)
+    existing = await db.brainrots.find_one({"id": brainrot_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Brainrot not found")
+
+    await db.brainrots.delete_one({"id": brainrot_id})
+
+    # Clean up from global state
+    state = await get_global_state()
+    collected = state.get("collected_brainrots", [])
+    if brainrot_id in collected:
+        collected.remove(brainrot_id)
+    store_disco = state.get("store_disco", {})
+    for acct in STORE_DISCO_ACCOUNTS:
+        acct_list = store_disco.get(acct, [])
+        if brainrot_id in acct_list:
+            acct_list.remove(brainrot_id)
+            store_disco[acct] = acct_list
+    await db.global_state.update_one({"_id": "global"}, {"$set": {"collected_brainrots": collected, "store_disco": store_disco}})
+
+    return {"deleted": brainrot_id}
 
 # Global Progress Routes (shared across all users)
 async def get_global_state():
@@ -261,7 +398,7 @@ async def get_progress(request: Request):
 
 @api_router.post("/progress/toggle")
 async def toggle_collected(data: CollectionToggle, request: Request):
-    await get_current_user(request)
+    user = await get_current_user(request)
     state = await get_global_state()
     collected = state.get("collected_brainrots", [])
     
@@ -276,6 +413,21 @@ async def toggle_collected(data: CollectionToggle, request: Request):
         {"_id": "global"},
         {"$set": {"collected_brainrots": collected}}
     )
+    
+    # Log activity
+    brainrot = await db.brainrots.find_one({"id": data.brainrot_id}, {"_id": 0, "name": 1, "rarity": 1})
+    br_name = brainrot["name"] if brainrot else data.brainrot_id
+    br_rarity = brainrot.get("rarity", "") if brainrot else ""
+    user_name = user.get("name", user.get("email", "Someone"))
+    activity = {
+        "action": action,
+        "brainrot_id": data.brainrot_id,
+        "brainrot_name": br_name,
+        "brainrot_rarity": br_rarity,
+        "user_name": user_name,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    await db.activity.insert_one(activity)
     
     total = await db.brainrots.count_documents({})
     return {"action": action, "collected_ids": collected, "total": total, "collected_count": len(collected)}
@@ -346,6 +498,43 @@ async def unassign_from_store_disco(data: StoreDiscoUnassign, request: Request):
     for acct in STORE_DISCO_ACCOUNTS:
         accounts[acct] = store_disco.get(acct, [])
     return {"accounts": accounts, "capacity": STORE_DISCO_CAPACITY}
+
+# Chat Routes
+@api_router.get("/chat")
+async def get_chat(request: Request):
+    await get_current_user(request)
+    messages = await db.chat.find({}, {"_id": 0}).sort("timestamp", -1).limit(50).to_list(50)
+    messages.reverse()
+    return messages
+
+@api_router.post("/chat")
+async def send_chat(data: ChatMessage, request: Request):
+    user = await get_current_user(request)
+    msg = {
+        "user_name": user.get("name", user.get("email", "Unknown")),
+        "message": data.message[:500],
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    await db.chat.insert_one(msg)
+    msg.pop("_id", None)
+    return msg
+
+# Activity Feed
+@api_router.get("/activity")
+async def get_activity(request: Request):
+    await get_current_user(request)
+    activities = await db.activity.find({}, {"_id": 0}).sort("timestamp", -1).limit(20).to_list(20)
+    return activities
+
+# Missing Brainrots
+@api_router.get("/brainrots/missing")
+async def get_missing_brainrots(request: Request):
+    await get_current_user(request)
+    state = await get_global_state()
+    collected = set(state.get("collected_brainrots", []))
+    all_brainrots = await db.brainrots.find({}, {"_id": 0, "id": 1, "name": 1, "rarity": 1}).to_list(500)
+    missing = [b for b in all_brainrots if b["id"] not in collected]
+    return missing
 
 # Image proxy to bypass Fandom hotlink protection
 _image_cache = {}

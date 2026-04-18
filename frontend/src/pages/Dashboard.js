@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
-import { Search, LogOut, X, Check, Sparkles, HardDrive, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search, LogOut, X, Check, Sparkles, HardDrive, ChevronDown, ChevronUp, Settings, MessageSquare, Send, ClipboardList, Bell } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// Rarity color configuration
 const RARITY_CONFIG = {
   common: { bg: '#6B7280', glow: 'rgba(107, 114, 128, 0.5)', text: '#9CA3AF', label: 'Common' },
   rare: { bg: '#3B82F6', glow: 'rgba(59, 130, 246, 0.5)', text: '#60A5FA', label: 'Rare' },
@@ -23,12 +23,8 @@ function RarityPlaceholder({ rarity, name }) {
   return (
     <div className="w-full h-full flex items-center justify-center relative overflow-hidden"
       style={{ background: `linear-gradient(135deg, ${config.bg}22 0%, ${config.bg}44 50%, ${config.bg}22 100%)` }}>
-      <div className="absolute inset-0 opacity-20"
-        style={{ backgroundImage: `radial-gradient(circle at 50% 50%, ${config.bg} 1px, transparent 1px)`, backgroundSize: '20px 20px' }} />
-      <div className="absolute inset-0"
-        style={{ background: `radial-gradient(circle at 50% 50%, ${config.glow} 0%, transparent 70%)` }} />
-      <span className="relative z-10 font-heading text-4xl sm:text-5xl font-bold tracking-wider"
-        style={{ color: config.text, textShadow: `0 0 20px ${config.glow}` }}>{initials}</span>
+      <div className="absolute inset-0 opacity-20" style={{ backgroundImage: `radial-gradient(circle at 50% 50%, ${config.bg} 1px, transparent 1px)`, backgroundSize: '20px 20px' }} />
+      <span className="relative z-10 font-heading text-4xl sm:text-5xl font-bold tracking-wider" style={{ color: config.text, textShadow: `0 0 20px ${config.glow}` }}>{initials}</span>
       {['legendary', 'mythic', 'brainrot god', 'secret'].includes(rarity) && (
         <Sparkles className="absolute top-2 right-2 animate-pulse" size={16} style={{ color: config.text }} />
       )}
@@ -47,16 +43,162 @@ function RarityBadge({ rarity }) {
 }
 
 function ProgressBar({ collected, total }) {
-  const percentage = total > 0 ? Math.round((collected / total) * 100) : 0;
+  const pct = total > 0 ? Math.round((collected / total) * 100) : 0;
   return (
     <div className="mb-6">
       <div className="flex justify-between items-center mb-2">
         <span className="font-mono text-sm text-[#A1A1AA] uppercase tracking-wider">Progress</span>
         <span className="font-mono text-lg font-bold text-[#39FF14]" data-testid="progress-count">{collected}/{total}</span>
       </div>
-      <div className="h-8 bg-[#111111] border-2 border-white/20 w-full overflow-hidden relative" data-testid="progress-bar">
-        <div className="h-full bg-[#39FF14] progress-stripes transition-all duration-500" style={{ width: `${percentage}%` }} />
-        <span className="absolute inset-0 flex items-center justify-center font-mono font-bold text-white mix-blend-difference">{percentage}%</span>
+      <div className="h-8 bg-[#111111] border-2 border-[#39FF14]/30 w-full overflow-hidden relative" data-testid="progress-bar">
+        <div className="h-full bg-[#39FF14] progress-stripes transition-all duration-500" style={{ width: `${pct}%` }} />
+        <span className="absolute inset-0 flex items-center justify-center font-mono font-bold text-white mix-blend-difference">{pct}%</span>
+      </div>
+    </div>
+  );
+}
+
+// Missing List Modal
+function MissingListModal({ brainrots, collectedIds, onClose }) {
+  const missing = brainrots.filter(b => !collectedIds.includes(b.id));
+  const grouped = {};
+  const rarityOrder = ['common', 'rare', 'epic', 'legendary', 'mythic', 'brainrot god', 'secret', 'og'];
+  missing.forEach(b => {
+    if (!grouped[b.rarity]) grouped[b.rarity] = [];
+    grouped[b.rarity].push(b);
+  });
+
+  const textContent = rarityOrder
+    .filter(r => grouped[r]?.length)
+    .map(r => {
+      const label = (RARITY_CONFIG[r]?.label || r).toUpperCase();
+      const names = grouped[r].map(b => `  - ${b.name}`).join('\n');
+      return `[${label}] (${grouped[r].length})\n${names}`;
+    }).join('\n\n');
+
+  const fullText = `MISSING BRAINROTS (${missing.length})\n${'='.repeat(30)}\n\n${textContent}`;
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(fullText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-[#0a0a0a] border-2 border-[#06B6D4] max-w-lg w-full max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()} data-testid="missing-modal">
+        <div className="p-4 border-b-2 border-[#06B6D4]/30 flex items-center justify-between shrink-0">
+          <h3 className="font-heading text-lg text-[#06B6D4] uppercase">Missing Brainrots ({missing.length})</h3>
+          <div className="flex gap-2">
+            <button onClick={handleCopy}
+              className={`px-3 py-1 font-mono text-xs uppercase border-2 transition-all ${copied ? 'border-[#39FF14] text-[#39FF14] bg-[#39FF14]/10' : 'border-[#06B6D4]/50 text-[#06B6D4] hover:bg-[#06B6D4]/10'}`}
+              data-testid="copy-missing-btn">{copied ? 'Copied!' : 'Copy List'}</button>
+            <button onClick={onClose} className="text-[#A1A1AA] hover:text-white"><X size={20} /></button>
+          </div>
+        </div>
+        <div className="overflow-y-auto flex-1 p-4">
+          {rarityOrder.filter(r => grouped[r]?.length).map(r => {
+            const config = RARITY_CONFIG[r] || RARITY_CONFIG.common;
+            return (
+              <div key={r} className="mb-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: config.bg, boxShadow: `0 0 8px ${config.glow}` }} />
+                  <span className="font-mono text-xs uppercase tracking-wider" style={{ color: config.text }}>{config.label} ({grouped[r].length})</span>
+                </div>
+                <div className="pl-4 space-y-0.5">
+                  {grouped[r].map(b => (
+                    <p key={b.id} className="font-mono text-sm text-white/80">{b.name}</p>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {missing.length === 0 && <p className="font-mono text-[#39FF14] text-center uppercase">All brainrots collected!</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Notification Banner
+function NotificationBanner({ activities }) {
+  const latest = activities[0];
+  if (!latest || latest.action !== 'added') return null;
+  const config = RARITY_CONFIG[latest.brainrot_rarity] || RARITY_CONFIG.common;
+  return (
+    <div className="mb-4 p-3 border-2 flex items-center gap-3 animate-pulse" data-testid="notification-banner"
+      style={{ borderColor: config.bg + '80', backgroundColor: config.bg + '10' }}>
+      <Bell size={16} style={{ color: config.text }} />
+      <span className="font-mono text-sm text-white">
+        <span style={{ color: config.text }}>{latest.user_name}</span> collected{' '}
+        <span className="font-bold" style={{ color: config.text }}>{latest.brainrot_name}</span>
+      </span>
+      <span className="font-mono text-[10px] text-[#A1A1AA] ml-auto">{new Date(latest.timestamp).toLocaleTimeString()}</span>
+    </div>
+  );
+}
+
+// Chat Panel
+function ChatPanel({ show, onToggle }) {
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const messagesEnd = useRef(null);
+
+  const fetchMessages = useCallback(async () => {
+    try {
+      const { data } = await axios.get(`${API}/chat`, { withCredentials: true });
+      setMessages(data);
+    } catch (e) { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    if (show) { fetchMessages(); }
+    const interval = setInterval(() => { if (show) fetchMessages(); }, 4000);
+    return () => clearInterval(interval);
+  }, [show, fetchMessages]);
+
+  useEffect(() => { messagesEnd.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+
+  const sendMessage = async () => {
+    if (!input.trim()) return;
+    try {
+      await axios.post(`${API}/chat`, { message: input.trim() }, { withCredentials: true });
+      setInput('');
+      fetchMessages();
+    } catch (e) { /* ignore */ }
+  };
+
+  if (!show) return null;
+
+  return (
+    <div className="fixed bottom-0 right-4 w-80 z-40 bg-[#0a0a0a] border-2 border-[#06B6D4] border-b-0 flex flex-col" style={{ height: '400px' }}
+      data-testid="chat-panel">
+      <div className="p-3 border-b border-[#06B6D4]/30 flex items-center justify-between shrink-0 cursor-pointer" onClick={onToggle}>
+        <span className="font-mono text-sm text-[#06B6D4] uppercase tracking-wider flex items-center gap-2">
+          <MessageSquare size={14} /> Cyber Chat
+        </span>
+        <X size={16} className="text-[#A1A1AA] hover:text-white" />
+      </div>
+      <div className="flex-1 overflow-y-auto p-3 space-y-2 hidden-scrollbar">
+        {messages.map((msg, i) => (
+          <div key={i} className="text-xs">
+            <span className="font-mono font-bold text-[#39FF14]">{msg.user_name}: </span>
+            <span className="font-mono text-white/80">{msg.message}</span>
+            <span className="font-mono text-[8px] text-[#A1A1AA] ml-1">{new Date(msg.timestamp).toLocaleTimeString()}</span>
+          </div>
+        ))}
+        <div ref={messagesEnd} />
+      </div>
+      <div className="p-2 border-t border-[#06B6D4]/30 flex gap-2 shrink-0">
+        <input value={input} onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && sendMessage()}
+          placeholder="Type a message..."
+          className="flex-1 bg-black border border-[#06B6D4]/30 text-white font-mono text-xs p-2 focus:outline-none focus:border-[#06B6D4]"
+          data-testid="chat-input" />
+        <button onClick={sendMessage} className="p-2 bg-[#06B6D4] text-black hover:bg-[#06B6D4]/80 transition-colors" data-testid="chat-send">
+          <Send size={14} />
+        </button>
       </div>
     </div>
   );
@@ -65,11 +207,9 @@ function ProgressBar({ collected, total }) {
 // Assignment Modal
 function AssignModal({ item, storeDiscos, capacity, onAssign, onUnassign, onClose }) {
   const currentAccount = Object.entries(storeDiscos).find(([, ids]) => ids.includes(item.id))?.[0];
-
   return (
     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-[#111111] border-2 border-[#39FF14] max-w-sm w-full max-h-[80vh] overflow-y-auto"
-        onClick={e => e.stopPropagation()} data-testid="assign-modal">
+      <div className="bg-[#0a0a0a] border-2 border-[#39FF14] max-w-sm w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()} data-testid="assign-modal">
         <div className="p-4 border-b-2 border-white/10 flex items-center justify-between">
           <h3 className="font-heading text-lg text-white uppercase truncate pr-2">{item.name}</h3>
           <button onClick={onClose} className="text-[#A1A1AA] hover:text-white" data-testid="close-assign-modal"><X size={20} /></button>
@@ -89,18 +229,11 @@ function AssignModal({ item, storeDiscos, capacity, onAssign, onUnassign, onClos
               const isCurrent = acct === currentAccount;
               const isFull = ids.length >= capacity && !isCurrent;
               return (
-                <button key={acct} disabled={isFull}
-                  onClick={() => !isCurrent && onAssign(item.id, acct)}
-                  className={`p-2 border-2 font-mono text-xs uppercase transition-all ${
-                    isCurrent ? 'border-[#39FF14] bg-[#39FF14]/10 text-[#39FF14]'
-                    : isFull ? 'border-white/5 text-white/20 cursor-not-allowed'
-                    : 'border-white/10 text-white/70 hover:border-[#39FF14] hover:text-[#39FF14]'
-                  }`}
+                <button key={acct} disabled={isFull} onClick={() => !isCurrent && onAssign(item.id, acct)}
+                  className={`p-2 border-2 font-mono text-xs uppercase transition-all ${isCurrent ? 'border-[#39FF14] bg-[#39FF14]/10 text-[#39FF14]' : isFull ? 'border-white/5 text-white/20 cursor-not-allowed' : 'border-white/10 text-white/70 hover:border-[#39FF14] hover:text-[#39FF14]'}`}
                   data-testid={`assign-${acct}`}>
                   <span className="block">{acct.replace('StoreDisco', 'SD')}</span>
-                  <span className={`text-[10px] ${isFull ? 'text-[#FF00FF]/50' : 'text-[#A1A1AA]'}`}>
-                    {ids.length}/{capacity}
-                  </span>
+                  <span className={`text-[10px] ${isFull ? 'text-[#FF00FF]/50' : 'text-[#A1A1AA]'}`}>{ids.length}/{capacity}</span>
                 </button>
               );
             })}
@@ -111,27 +244,20 @@ function AssignModal({ item, storeDiscos, capacity, onAssign, onUnassign, onClos
   );
 }
 
-// StoreDisco Sidebar Panel
+// StoreDisco Panel
 function StoreDiscoPanel({ storeDiscos, capacity, brainrots, onSelectAccount }) {
   const [expanded, setExpanded] = useState(false);
   const [selectedAcct, setSelectedAcct] = useState(null);
-
-  const brainrotMap = useMemo(() => {
-    const map = {};
-    brainrots.forEach(b => { map[b.id] = b; });
-    return map;
-  }, [brainrots]);
+  const brainrotMap = useMemo(() => { const m = {}; brainrots.forEach(b => { m[b.id] = b; }); return m; }, [brainrots]);
 
   return (
-    <div className="bg-[#111111]/30 border-2 border-white/10 p-4" data-testid="store-disco-panel">
-      <button onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between mb-2 group">
-        <h3 className="text-[#FFFF00] font-mono text-sm tracking-[0.2em] uppercase flex items-center gap-2">
+    <div className="bg-[#0a0a0a]/50 border-2 border-[#06B6D4]/20 p-4" data-testid="store-disco-panel">
+      <button onClick={() => setExpanded(!expanded)} className="w-full flex items-center justify-between mb-2">
+        <h3 className="text-[#06B6D4] font-mono text-sm tracking-[0.2em] uppercase flex items-center gap-2">
           <HardDrive size={14} /> StoreDisco
         </h3>
         {expanded ? <ChevronUp size={16} className="text-[#A1A1AA]" /> : <ChevronDown size={16} className="text-[#A1A1AA]" />}
       </button>
-
       {expanded && (
         <div className="space-y-1 mt-3">
           {Object.entries(storeDiscos).map(([acct, ids]) => {
@@ -140,31 +266,24 @@ function StoreDiscoPanel({ storeDiscos, capacity, brainrots, onSelectAccount }) 
             return (
               <div key={acct}>
                 <button onClick={() => { setSelectedAcct(isSelected ? null : acct); onSelectAccount(isSelected ? null : acct); }}
-                  className={`w-full text-left p-2 border-2 transition-all ${
-                    isSelected ? 'border-[#FFFF00] bg-[#FFFF00]/5' : 'border-transparent hover:border-white/10'
-                  }`} data-testid={`sd-panel-${acct}`}>
+                  className={`w-full text-left p-2 border-2 transition-all ${isSelected ? 'border-[#06B6D4] bg-[#06B6D4]/5' : 'border-transparent hover:border-white/10'}`}
+                  data-testid={`sd-panel-${acct}`}>
                   <div className="flex justify-between items-center">
                     <span className="font-mono text-xs text-white">{acct.replace('StoreDisco', 'SD')}</span>
-                    <span className={`font-mono text-xs ${ids.length >= capacity ? 'text-[#FF00FF]' : 'text-[#A1A1AA]'}`}>
-                      {ids.length}/{capacity}
-                    </span>
+                    <span className={`font-mono text-xs ${ids.length >= capacity ? 'text-[#FF00FF]' : 'text-[#A1A1AA]'}`}>{ids.length}/{capacity}</span>
                   </div>
                   <div className="h-1 bg-black/50 mt-1 overflow-hidden">
-                    <div className={`h-full transition-all ${ids.length >= capacity ? 'bg-[#FF00FF]' : 'bg-[#FFFF00]'}`}
-                      style={{ width: `${pct}%` }} />
+                    <div className={`h-full transition-all ${ids.length >= capacity ? 'bg-[#FF00FF]' : 'bg-[#06B6D4]'}`} style={{ width: `${pct}%` }} />
                   </div>
                 </button>
                 {isSelected && ids.length > 0 && (
                   <div className="pl-2 py-1 space-y-1 max-h-48 overflow-y-auto hidden-scrollbar">
-                    {ids.map(id => {
-                      const br = brainrotMap[id];
-                      return br ? (
-                        <div key={id} className="flex items-center gap-2 py-0.5">
-                          <img src={`${API}/images/${id}`} alt="" className="w-5 h-5 object-contain rounded-sm bg-black" />
-                          <span className="font-mono text-[10px] text-[#A1A1AA] truncate">{br.name}</span>
-                        </div>
-                      ) : null;
-                    })}
+                    {ids.map(id => { const br = brainrotMap[id]; return br ? (
+                      <div key={id} className="flex items-center gap-2 py-0.5">
+                        <img src={`${API}/images/${id}`} alt="" className="w-5 h-5 object-contain rounded-sm bg-black" />
+                        <span className="font-mono text-[10px] text-[#A1A1AA] truncate">{br.name}</span>
+                      </div>
+                    ) : null; })}
                   </div>
                 )}
               </div>
@@ -176,56 +295,50 @@ function StoreDiscoPanel({ storeDiscos, capacity, brainrots, onSelectAccount }) 
   );
 }
 
-// Collection Card
+// Collection Card with easy deselect
 function CollectionCard({ item, isCollected, onToggle, onAssignClick, storeAccount, index }) {
   const [imgError, setImgError] = useState(false);
-
   return (
-    <div className={`bg-[#111111] border-2 relative overflow-hidden transition-all duration-200 flex flex-col group cursor-pointer
-        hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(57,255,20,0.8)] hover:border-[#39FF14]
-        active:translate-y-1 active:translate-x-1 active:shadow-none
-        ${isCollected ? 'border-[#39FF14] shadow-[0_0_15px_rgba(57,255,20,0.15)]'
-          : 'border-white/10 opacity-70 grayscale hover:grayscale-0 hover:opacity-100'}`}
+    <div className={`bg-[#0a0a0a] border-2 relative overflow-hidden transition-all duration-200 flex flex-col group
+        hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgba(6,182,212,0.6)] hover:border-[#06B6D4]
+        ${isCollected ? 'border-[#39FF14] shadow-[0_0_15px_rgba(57,255,20,0.15)]' : 'border-white/10 opacity-70 grayscale hover:grayscale-0 hover:opacity-100'}`}
       style={{ animationDelay: `${(index % 20) * 0.03}s` }}
       data-testid={`collection-card-${item.id}`}>
-      {/* Collected badge */}
+      {/* Collected badge + easy deselect X */}
       {isCollected && (
-        <div className="absolute top-2 right-2 z-10 bg-[#39FF14] p-1" data-testid={`collected-badge-${item.id}`}>
-          <Check size={14} className="text-black" />
-        </div>
+        <>
+          <div className="absolute top-2 right-2 z-10 bg-[#39FF14] p-1" data-testid={`collected-badge-${item.id}`}>
+            <Check size={14} className="text-black" />
+          </div>
+          <button onClick={(e) => { e.stopPropagation(); onToggle(); }}
+            className="absolute top-2 right-10 z-10 bg-[#FF00FF] p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+            title="Remove from collection" data-testid={`deselect-btn-${item.id}`}>
+            <X size={14} className="text-white" />
+          </button>
+        </>
       )}
-      {/* StoreDisco badge */}
       {storeAccount && (
         <div className="absolute top-2 left-2 z-10 bg-[#FFFF00] px-1.5 py-0.5" data-testid={`sd-badge-${item.id}`}>
           <span className="font-mono text-[9px] font-bold text-black">{storeAccount.replace('StoreDisco', 'SD')}</span>
         </div>
       )}
-
-      {/* Click zones: image area = assign, text area = toggle */}
-      <div className="aspect-square w-full bg-black relative border-b-2 border-white/10 overflow-hidden"
+      <div className="aspect-square w-full bg-black relative border-b-2 border-white/10 overflow-hidden cursor-pointer"
         onClick={(e) => { e.stopPropagation(); if (isCollected) onAssignClick(item); else onToggle(); }}>
         {item.image_url && !imgError ? (
-          <img src={`${API}/images/${item.id}`} alt={item.name}
-            className="w-full h-full object-contain" loading="lazy"
+          <img src={`${API}/images/${item.id}`} alt={item.name} className="w-full h-full object-contain" loading="lazy"
             onError={() => setImgError(true)} data-testid={`card-image-${item.id}`} />
         ) : (
           <RarityPlaceholder rarity={item.rarity} name={item.name} />
         )}
-        <div className={`absolute bottom-2 left-2 px-2 py-1 text-xs font-mono uppercase ${
-          item.source === 'Obtainable' ? 'bg-[#39FF14] text-black' : 'bg-[#FF00FF] text-white'}`}>
-          {item.source}
-        </div>
+        <div className={`absolute bottom-2 left-2 px-2 py-1 text-xs font-mono uppercase ${item.source === 'Obtainable' ? 'bg-[#39FF14] text-black' : 'bg-[#FF00FF] text-white'}`}>{item.source}</div>
       </div>
-
-      <div className="p-3 flex flex-col gap-1" onClick={onToggle}>
+      <div className="p-3 flex flex-col gap-1 cursor-pointer" onClick={onToggle}>
         <h3 className="font-heading text-base sm:text-lg text-white uppercase leading-tight truncate" title={item.name}>{item.name}</h3>
         <div className="flex items-center gap-2 flex-wrap">
           <RarityBadge rarity={item.rarity} />
-          {item.acquisition_method && (
-            <span className="text-[10px] font-mono text-[#A1A1AA] truncate" title={item.acquisition_method}>{item.acquisition_method}</span>
-          )}
+          {item.acquisition_method && <span className="text-[10px] font-mono text-[#A1A1AA] truncate" title={item.acquisition_method}>{item.acquisition_method}</span>}
         </div>
-        <span className="font-mono text-xs text-[#FF00FF] uppercase mt-1">{item.category}</span>
+        <span className="font-mono text-xs text-[#06B6D4] uppercase mt-1">{item.category}</span>
       </div>
     </div>
   );
@@ -239,17 +352,15 @@ function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCatego
 
   const FilterContent = () => (
     <>
-      {/* Search */}
       <div>
-        <h3 className="text-[#FF00FF] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Search</h3>
+        <h3 className="text-[#06B6D4] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Search</h3>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]" size={18} />
           <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search brainrots..."
-            className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm py-3 pl-10 pr-4 focus:outline-none focus:border-[#39FF14] focus:shadow-[4px_4px_0px_0px_rgba(57,255,20,1)] transition-all placeholder:text-white/30"
+            className="w-full bg-black border-2 border-[#06B6D4]/30 text-white font-mono text-sm py-3 pl-10 pr-4 focus:outline-none focus:border-[#06B6D4] focus:shadow-[0_0_10px_rgba(6,182,212,0.3)] transition-all placeholder:text-white/30"
             data-testid="search-input" />
         </div>
-        {/* Search result hint: show StoreDisco account */}
         {searchQuery && (
           <div className="mt-2 space-y-1">
             {Object.entries(storeAccountLookup).filter(([id]) => {
@@ -258,44 +369,35 @@ function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCatego
             }).slice(0, 5).map(([id, acct]) => {
               const br = brainrots.find(b => b.id === id);
               return (
-                <div key={id} className="flex items-center gap-2 p-1.5 bg-[#FFFF00]/5 border border-[#FFFF00]/20"
-                  data-testid={`search-sd-hint-${id}`}>
-                  <HardDrive size={10} className="text-[#FFFF00] shrink-0" />
+                <div key={id} className="flex items-center gap-2 p-1.5 bg-[#06B6D4]/5 border border-[#06B6D4]/20" data-testid={`search-sd-hint-${id}`}>
+                  <HardDrive size={10} className="text-[#06B6D4] shrink-0" />
                   <span className="font-mono text-[10px] text-white truncate">{br?.name}</span>
-                  <span className="font-mono text-[10px] text-[#FFFF00] ml-auto shrink-0">{acct.replace('StoreDisco', 'SD')}</span>
+                  <span className="font-mono text-[10px] text-[#06B6D4] ml-auto shrink-0">{acct.replace('StoreDisco', 'SD')}</span>
                 </div>
               );
             })}
           </div>
         )}
       </div>
-
-      {/* Source Filter */}
       <div>
-        <h3 className="text-[#FF00FF] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Status</h3>
+        <h3 className="text-[#06B6D4] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Status</h3>
         <div className="space-y-2">
           {['All', 'Obtainable', 'Unobtainable'].map((source) => (
-            <label key={source} className="flex items-center gap-3 cursor-pointer group"
-              data-testid={`source-filter-${source.toLowerCase()}`}>
-              <input type="radio" name="source" checked={sourceFilter === source}
-                onChange={() => setSourceFilter(source)} className="custom-checkbox" />
-              <span className="font-mono text-sm text-white group-hover:text-[#39FF14] transition-colors">{source}</span>
+            <label key={source} className="flex items-center gap-3 cursor-pointer group" data-testid={`source-filter-${source.toLowerCase()}`}>
+              <input type="radio" name="source" checked={sourceFilter === source} onChange={() => setSourceFilter(source)} className="custom-checkbox" />
+              <span className="font-mono text-sm text-white group-hover:text-[#06B6D4] transition-colors">{source}</span>
             </label>
           ))}
         </div>
       </div>
-
-      {/* Rarity Filter */}
       <div>
-        <h3 className="text-[#FF00FF] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Rarity</h3>
+        <h3 className="text-[#06B6D4] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Rarity</h3>
         <div className="space-y-2">
           {rarities.map((rarity) => {
             const config = RARITY_CONFIG[rarity] || RARITY_CONFIG.common;
             return (
-              <label key={rarity} className="flex items-center gap-3 cursor-pointer group"
-                data-testid={`rarity-filter-${rarity.replace(/\s+/g, '-')}`}>
-                <input type="checkbox" checked={selectedRarities.includes(rarity)}
-                  onChange={() => toggleRarity(rarity)} className="custom-checkbox" />
+              <label key={rarity} className="flex items-center gap-3 cursor-pointer group" data-testid={`rarity-filter-${rarity.replace(/\s+/g, '-')}`}>
+                <input type="checkbox" checked={selectedRarities.includes(rarity)} onChange={() => toggleRarity(rarity)} className="custom-checkbox" />
                 <span className="font-mono text-sm transition-colors flex items-center gap-2" style={{ color: config.text }}>
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: config.bg, boxShadow: `0 0 6px ${config.glow}` }} />
                   {config.label}
@@ -305,53 +407,40 @@ function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCatego
           })}
         </div>
       </div>
-
-      {/* Category Filter */}
       <div>
-        <h3 className="text-[#FF00FF] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Categories</h3>
+        <h3 className="text-[#06B6D4] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Categories</h3>
         <div className="space-y-2 max-h-48 overflow-y-auto hidden-scrollbar">
           {categories.map((category) => (
-            <label key={category} className="flex items-center gap-3 cursor-pointer group"
-              data-testid={`category-filter-${category.toLowerCase().replace(/\s+/g, '-')}`}>
-              <input type="checkbox" checked={selectedCategories.includes(category)}
-                onChange={() => toggleCategory(category)} className="custom-checkbox" />
-              <span className="font-mono text-sm text-white group-hover:text-[#39FF14] transition-colors">{category}</span>
+            <label key={category} className="flex items-center gap-3 cursor-pointer group" data-testid={`category-filter-${category.toLowerCase().replace(/\s+/g, '-')}`}>
+              <input type="checkbox" checked={selectedCategories.includes(category)} onChange={() => toggleCategory(category)} className="custom-checkbox" />
+              <span className="font-mono text-sm text-white group-hover:text-[#06B6D4] transition-colors">{category}</span>
             </label>
           ))}
         </div>
       </div>
-
       {hasActiveFilters && (
         <button onClick={clearFilters}
-          className="w-full bg-transparent text-white font-mono uppercase px-4 py-2 border-2 border-white/20 hover:border-[#FF00FF] hover:text-[#FF00FF] hover:shadow-[4px_4px_0px_0px_rgba(255,0,255,1)] transition-all flex items-center justify-center gap-2"
-          data-testid="clear-filters-button">
-          <X size={16} /> Clear Filters
-        </button>
+          className="w-full bg-transparent text-white font-mono uppercase px-4 py-2 border-2 border-white/20 hover:border-[#FF00FF] hover:text-[#FF00FF] transition-all flex items-center justify-center gap-2"
+          data-testid="clear-filters-button"><X size={16} /> Clear Filters</button>
       )}
-
-      {/* StoreDisco Panel */}
       <StoreDiscoPanel storeDiscos={storeDiscos} capacity={capacity} brainrots={brainrots} onSelectAccount={onSelectAccount} />
     </>
   );
 
   return (
     <>
-      <aside className="hidden lg:block bg-[#111111]/30 border-2 border-white/10 p-6 space-y-6 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto hidden-scrollbar">
+      <aside className="hidden lg:block space-y-6 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto hidden-scrollbar">
         <FilterContent />
       </aside>
       <button onClick={() => setShowMobileFilters(true)}
-        className="lg:hidden fixed bottom-6 right-6 z-40 bg-[#39FF14] text-black p-4 shadow-[4px_4px_0px_0px_rgba(255,0,255,1)] hover:shadow-[6px_6px_0px_0px_rgba(255,0,255,1)] transition-all"
-        data-testid="mobile-filter-button">
-        <Search size={24} />
-      </button>
+        className="lg:hidden fixed bottom-6 right-6 z-40 bg-[#06B6D4] text-black p-4 shadow-[4px_4px_0px_0px_rgba(6,182,212,0.5)]"
+        data-testid="mobile-filter-button"><Search size={24} /></button>
       {showMobileFilters && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/80" onClick={() => setShowMobileFilters(false)}>
-          <div className="absolute right-0 top-0 h-full w-80 max-w-full bg-[#111111] border-l-2 border-white/10 p-6 space-y-6 overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}>
+          <div className="absolute right-0 top-0 h-full w-80 max-w-full bg-[#0a0a0a] border-l-2 border-[#06B6D4]/30 p-6 space-y-6 overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center">
               <h2 className="font-heading text-xl text-white uppercase">Filters</h2>
-              <button onClick={() => setShowMobileFilters(false)} className="text-[#A1A1AA] hover:text-white transition-colors"
-                data-testid="close-mobile-filters"><X size={24} /></button>
+              <button onClick={() => setShowMobileFilters(false)} className="text-[#A1A1AA] hover:text-white" data-testid="close-mobile-filters"><X size={24} /></button>
             </div>
             <FilterContent />
           </div>
@@ -373,31 +462,38 @@ export default function Dashboard() {
   const [sourceFilter, setSourceFilter] = useState('All');
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedRarities, setSelectedRarities] = useState([]);
-
-  // StoreDisco state
   const [storeDiscos, setStoreDiscos] = useState({});
   const [sdCapacity, setSdCapacity] = useState(24);
   const [assignItem, setAssignItem] = useState(null);
   const [sdFilterAccount, setSdFilterAccount] = useState(null);
+  const [estimatedTotal, setEstimatedTotal] = useState(0);
+  const [showChat, setShowChat] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
+  const [activities, setActivities] = useState([]);
 
-  // Build brainrot_id -> account lookup
   const storeAccountLookup = useMemo(() => {
     const lookup = {};
-    Object.entries(storeDiscos).forEach(([acct, ids]) => {
-      ids.forEach(id => { lookup[id] = acct; });
-    });
+    Object.entries(storeDiscos).forEach(([acct, ids]) => { ids.forEach(id => { lookup[id] = acct; }); });
     return lookup;
   }, [storeDiscos]);
+
+  const fetchActivity = useCallback(async () => {
+    try {
+      const { data } = await axios.get(`${API}/activity`, { withCredentials: true });
+      setActivities(data);
+    } catch (e) { /* ignore */ }
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [brainrotsRes, categoriesRes, raritiesRes, progressRes, sdRes] = await Promise.all([
+        const [brainrotsRes, categoriesRes, raritiesRes, progressRes, sdRes, settingsRes] = await Promise.all([
           axios.get(`${API}/brainrots`, { withCredentials: true }),
           axios.get(`${API}/brainrots/categories`, { withCredentials: true }),
           axios.get(`${API}/brainrots/rarities`, { withCredentials: true }),
           axios.get(`${API}/progress`, { withCredentials: true }),
           axios.get(`${API}/store-discos`, { withCredentials: true }),
+          axios.get(`${API}/settings`, { withCredentials: true }),
         ]);
         setBrainrots(brainrotsRes.data);
         setCategories(categoriesRes.data);
@@ -406,42 +502,36 @@ export default function Dashboard() {
         setTotal(progressRes.data.total);
         setStoreDiscos(sdRes.data.accounts);
         setSdCapacity(sdRes.data.capacity);
-      } catch (e) {
-        console.error('Failed to fetch data:', e);
-      } finally {
-        setLoading(false);
-      }
+        setEstimatedTotal(settingsRes.data.estimated_total || progressRes.data.total);
+      } catch (e) { console.error('Failed to fetch data:', e); }
+      finally { setLoading(false); }
     };
     fetchData();
-  }, []);
+    fetchActivity();
+    const interval = setInterval(fetchActivity, 8000);
+    return () => clearInterval(interval);
+  }, [fetchActivity]);
 
   const toggleCollected = async (brainrotId) => {
     try {
       const { data } = await axios.post(`${API}/progress/toggle`, { brainrot_id: brainrotId }, { withCredentials: true });
       setCollectedIds(data.collected_ids);
-    } catch (e) {
-      console.error('Failed to toggle collection:', e);
-    }
+      fetchActivity();
+    } catch (e) { console.error('Failed to toggle:', e); }
   };
 
   const assignToAccount = useCallback(async (brainrotId, account) => {
     try {
       const { data } = await axios.post(`${API}/store-discos/assign`, { brainrot_id: brainrotId, account }, { withCredentials: true });
-      setStoreDiscos(data.accounts);
-      setAssignItem(null);
-    } catch (e) {
-      console.error('Failed to assign:', e);
-    }
+      setStoreDiscos(data.accounts); setAssignItem(null);
+    } catch (e) { console.error('Failed to assign:', e); }
   }, []);
 
   const unassignFromAccount = useCallback(async (brainrotId) => {
     try {
       const { data } = await axios.post(`${API}/store-discos/unassign`, { brainrot_id: brainrotId }, { withCredentials: true });
-      setStoreDiscos(data.accounts);
-      setAssignItem(null);
-    } catch (e) {
-      console.error('Failed to unassign:', e);
-    }
+      setStoreDiscos(data.accounts); setAssignItem(null);
+    } catch (e) { console.error('Failed to unassign:', e); }
   }, []);
 
   const filteredBrainrots = useMemo(() => {
@@ -450,32 +540,22 @@ export default function Dashboard() {
       if (sourceFilter !== 'All' && item.source !== sourceFilter) return false;
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.category)) return false;
       if (selectedRarities.length > 0 && !selectedRarities.includes(item.rarity)) return false;
-      // StoreDisco account filter
-      if (sdFilterAccount) {
-        const acctIds = storeDiscos[sdFilterAccount] || [];
-        if (!acctIds.includes(item.id)) return false;
-      }
+      if (sdFilterAccount) { const acctIds = storeDiscos[sdFilterAccount] || []; if (!acctIds.includes(item.id)) return false; }
       return true;
     });
   }, [brainrots, searchQuery, sourceFilter, selectedCategories, selectedRarities, sdFilterAccount, storeDiscos]);
 
-  const toggleCategory = (category) => {
-    setSelectedCategories(prev => prev.includes(category) ? prev.filter(c => c !== category) : [...prev, category]);
-  };
-  const toggleRarity = (rarity) => {
-    setSelectedRarities(prev => prev.includes(rarity) ? prev.filter(r => r !== rarity) : [...prev, rarity]);
-  };
-  const clearFilters = () => {
-    setSearchQuery(''); setSourceFilter('All'); setSelectedCategories([]); setSelectedRarities([]); setSdFilterAccount(null);
-  };
+  const toggleCategory = (c) => setSelectedCategories(p => p.includes(c) ? p.filter(x => x !== c) : [...p, c]);
+  const toggleRarity = (r) => setSelectedRarities(p => p.includes(r) ? p.filter(x => x !== r) : [...p, r]);
+  const clearFilters = () => { setSearchQuery(''); setSourceFilter('All'); setSelectedCategories([]); setSelectedRarities([]); setSdFilterAccount(null); };
   const hasActiveFilters = searchQuery || sourceFilter !== 'All' || selectedCategories.length > 0 || selectedRarities.length > 0 || sdFilterAccount;
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[#050505] grid-pattern noise-bg flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-[#39FF14] border-t-transparent animate-spin mx-auto mb-4" />
-          <p className="font-mono text-[#A1A1AA] uppercase tracking-wider">Loading collection...</p>
+          <div className="w-16 h-16 border-4 border-[#06B6D4] border-t-transparent animate-spin mx-auto mb-4" />
+          <p className="font-mono text-[#06B6D4] uppercase tracking-wider">Initializing Cyber Base...</p>
         </div>
       </div>
     );
@@ -483,68 +563,82 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[#050505] grid-pattern noise-bg" data-testid="dashboard">
-      <header className="border-b-2 border-white/10 bg-[#111111]/80 backdrop-blur-sm sticky top-0 z-30">
+      {/* Cyber Header */}
+      <header className="border-b-2 border-[#06B6D4]/20 bg-[#0a0a0a]/90 backdrop-blur-sm sticky top-0 z-30">
         <div className="max-w-[1800px] mx-auto px-4 sm:px-8 py-4 flex items-center justify-between">
           <div>
             <h1 className="font-heading text-3xl sm:text-4xl tracking-tight text-white uppercase">
-              Cyber <span className="text-[#39FF14]">Base</span> Tracker
+              Cyber <span className="text-[#06B6D4]">Base</span> Tracker
             </h1>
-            <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mt-1">Collection Tracker &bull; {total} Items</p>
+            <p className="font-mono text-xs text-[#06B6D4]/60 uppercase tracking-wider mt-1">Collection Tracker // {estimatedTotal} Items</p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <span className="hidden sm:block font-mono text-sm text-[#A1A1AA]">{user?.name || user?.email}</span>
+            <button onClick={() => setShowMissing(true)}
+              className="bg-transparent text-white font-mono uppercase px-3 py-2 border-2 border-[#06B6D4]/30 hover:border-[#06B6D4] hover:text-[#06B6D4] transition-all flex items-center gap-2 text-xs"
+              data-testid="missing-list-btn">
+              <ClipboardList size={16} /><span className="hidden sm:inline">Missing</span>
+            </button>
+            <button onClick={() => setShowChat(!showChat)}
+              className={`bg-transparent font-mono uppercase px-3 py-2 border-2 transition-all flex items-center gap-2 text-xs ${showChat ? 'border-[#06B6D4] text-[#06B6D4]' : 'border-[#06B6D4]/30 text-white hover:border-[#06B6D4] hover:text-[#06B6D4]'}`}
+              data-testid="chat-toggle-btn">
+              <MessageSquare size={16} /><span className="hidden sm:inline">Chat</span>
+            </button>
+            <Link to="/manage"
+              className="bg-transparent text-white font-mono uppercase px-3 py-2 border-2 border-[#FFFF00]/30 hover:border-[#FFFF00] hover:text-[#FFFF00] transition-all flex items-center gap-2 text-xs"
+              data-testid="manage-link">
+              <Settings size={16} /><span className="hidden sm:inline">Manage</span>
+            </Link>
             <button onClick={logout}
-              className="bg-transparent text-white font-mono uppercase px-4 py-2 border-2 border-white/20 hover:border-[#FF00FF] hover:text-[#FF00FF] hover:shadow-[4px_4px_0px_0px_rgba(255,0,255,1)] transition-all flex items-center gap-2"
+              className="bg-transparent text-white font-mono uppercase px-3 py-2 border-2 border-[#FF00FF]/30 hover:border-[#FF00FF] hover:text-[#FF00FF] transition-all flex items-center gap-2 text-xs"
               data-testid="logout-button">
-              <LogOut size={18} /><span className="hidden sm:inline">Logout</span>
+              <LogOut size={16} /><span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
       </header>
 
       <main className="max-w-[1800px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
-        <ProgressBar collected={collectedIds.length} total={total} />
+        {/* Notification */}
+        <NotificationBanner activities={activities} />
+
+        <ProgressBar collected={collectedIds.length} total={estimatedTotal} />
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          <div className="bg-[#111111] border-2 border-white/10 p-4">
-            <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mb-1">Total</p>
-            <p className="font-mono text-2xl font-bold text-white" data-testid="stat-total">{total}</p>
+          <div className="bg-[#0a0a0a] border-2 border-[#06B6D4]/20 p-4">
+            <p className="font-mono text-xs text-[#06B6D4]/60 uppercase tracking-wider mb-1">Total</p>
+            <p className="font-mono text-2xl font-bold text-white" data-testid="stat-total">{estimatedTotal}</p>
           </div>
-          <div className="bg-[#111111] border-2 border-white/10 p-4">
-            <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mb-1">Collected</p>
+          <div className="bg-[#0a0a0a] border-2 border-[#39FF14]/20 p-4">
+            <p className="font-mono text-xs text-[#39FF14]/60 uppercase tracking-wider mb-1">Collected</p>
             <p className="font-mono text-2xl font-bold text-[#39FF14]" data-testid="stat-collected">{collectedIds.length}</p>
           </div>
-          <div className="bg-[#111111] border-2 border-white/10 p-4">
-            <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mb-1">Remaining</p>
-            <p className="font-mono text-2xl font-bold text-[#FFFF00]" data-testid="stat-remaining">{total - collectedIds.length}</p>
+          <div className="bg-[#0a0a0a] border-2 border-[#FFFF00]/20 p-4">
+            <p className="font-mono text-xs text-[#FFFF00]/60 uppercase tracking-wider mb-1">Remaining</p>
+            <p className="font-mono text-2xl font-bold text-[#FFFF00]" data-testid="stat-remaining">{estimatedTotal - collectedIds.length}</p>
           </div>
-          <div className="bg-[#111111] border-2 border-white/10 p-4">
-            <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mb-1">Showing</p>
+          <div className="bg-[#0a0a0a] border-2 border-[#FF00FF]/20 p-4">
+            <p className="font-mono text-xs text-[#FF00FF]/60 uppercase tracking-wider mb-1">Showing</p>
             <p className="font-mono text-2xl font-bold text-[#FF00FF]" data-testid="stat-showing">{filteredBrainrots.length}</p>
           </div>
         </div>
 
-        {/* StoreDisco filter indicator */}
         {sdFilterAccount && (
-          <div className="mb-4 flex items-center gap-2 p-3 bg-[#FFFF00]/5 border-2 border-[#FFFF00]/30" data-testid="sd-filter-active">
-            <HardDrive size={14} className="text-[#FFFF00]" />
-            <span className="font-mono text-sm text-[#FFFF00]">Showing: {sdFilterAccount}</span>
-            <button onClick={() => setSdFilterAccount(null)} className="ml-auto text-[#A1A1AA] hover:text-white">
-              <X size={16} />
-            </button>
+          <div className="mb-4 flex items-center gap-2 p-3 bg-[#06B6D4]/5 border-2 border-[#06B6D4]/30" data-testid="sd-filter-active">
+            <HardDrive size={14} className="text-[#06B6D4]" />
+            <span className="font-mono text-sm text-[#06B6D4]">Showing: {sdFilterAccount}</span>
+            <button onClick={() => setSdFilterAccount(null)} className="ml-auto text-[#A1A1AA] hover:text-white"><X size={16} /></button>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
-          <FilterSidebar
-            searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+          <FilterSidebar searchQuery={searchQuery} setSearchQuery={setSearchQuery}
             categories={categories} selectedCategories={selectedCategories} toggleCategory={toggleCategory}
             rarities={rarities} selectedRarities={selectedRarities} toggleRarity={toggleRarity}
             sourceFilter={sourceFilter} setSourceFilter={setSourceFilter}
             clearFilters={clearFilters} hasActiveFilters={hasActiveFilters}
             storeDiscos={storeDiscos} capacity={sdCapacity} brainrots={brainrots}
-            onSelectAccount={setSdFilterAccount} storeAccountLookup={storeAccountLookup}
-          />
+            onSelectAccount={setSdFilterAccount} storeAccountLookup={storeAccountLookup} />
 
           <div>
             {filteredBrainrots.length === 0 ? (
@@ -568,12 +662,14 @@ export default function Dashboard() {
         </div>
       </main>
 
-      {/* Assignment Modal */}
       {assignItem && (
         <AssignModal item={assignItem} storeDiscos={storeDiscos} capacity={sdCapacity}
-          onAssign={assignToAccount} onUnassign={unassignFromAccount}
-          onClose={() => setAssignItem(null)} />
+          onAssign={assignToAccount} onUnassign={unassignFromAccount} onClose={() => setAssignItem(null)} />
       )}
+      {showMissing && (
+        <MissingListModal brainrots={brainrots} collectedIds={collectedIds} onClose={() => setShowMissing(false)} />
+      )}
+      <ChatPanel show={showChat} onToggle={() => setShowChat(false)} />
     </div>
   );
 }
