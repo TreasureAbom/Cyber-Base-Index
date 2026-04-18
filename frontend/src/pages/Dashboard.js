@@ -60,7 +60,7 @@ function ProgressBar({ collected, total }) {
 
 // Missing List Modal
 function MissingListModal({ brainrots, collectedIds, onClose }) {
-  const missing = brainrots.filter(b => !collectedIds.includes(b.id));
+  const missing = brainrots.filter(b => !collectedIds.includes(b.id) && b.source === 'Obtainable');
   const grouped = {};
   const rarityOrder = ['common', 'rare', 'epic', 'legendary', 'mythic', 'brainrot god', 'secret', 'og'];
   missing.forEach(b => {
@@ -76,7 +76,7 @@ function MissingListModal({ brainrots, collectedIds, onClose }) {
       return `[${label}] (${grouped[r].length})\n${names}`;
     }).join('\n\n');
 
-  const fullText = `MISSING BRAINROTS (${missing.length})\n${'='.repeat(30)}\n\n${textContent}`;
+  const fullText = `MISSING OBTAINABLE BRAINROTS (${missing.length})\n${'='.repeat(30)}\n\n${textContent}`;
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -89,7 +89,7 @@ function MissingListModal({ brainrots, collectedIds, onClose }) {
     <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-[#0f1729] border-2 border-[#00d4ff] max-w-lg w-full max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()} data-testid="missing-modal">
         <div className="p-4 border-b-2 border-[#00d4ff]/30 flex items-center justify-between shrink-0">
-          <h3 className="font-heading text-lg text-[#00d4ff] uppercase">Missing Brainrots ({missing.length})</h3>
+          <h3 className="font-heading text-lg text-[#00d4ff] uppercase">Missing Obtainable ({missing.length})</h3>
           <div className="flex gap-2">
             <button onClick={handleCopy}
               className={`px-3 py-1 font-mono text-xs uppercase border-2 transition-all ${copied ? 'border-[#00d4ff] text-[#00d4ff] bg-[#00d4ff]/10' : 'border-[#00d4ff]/50 text-[#00d4ff] hover:bg-[#00d4ff]/10'}`}
