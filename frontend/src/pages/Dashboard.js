@@ -350,7 +350,7 @@ function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCatego
   storeDiscos, capacity, brainrots, onSelectAccount, storeAccountLookup }) {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  const FilterContent = () => (
+  const filterContent = (
     <>
       <div>
         <h3 className="text-[#00d4ff] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Search</h3>
@@ -430,7 +430,7 @@ function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCatego
   return (
     <>
       <aside className="hidden lg:block space-y-6 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto hidden-scrollbar">
-        <FilterContent />
+        {filterContent}
       </aside>
       <button onClick={() => setShowMobileFilters(true)}
         className="lg:hidden fixed bottom-6 right-6 z-40 bg-[#00d4ff] text-black p-4 shadow-[4px_4px_0px_0px_rgba(6,182,212,0.5)]"
@@ -442,7 +442,7 @@ function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCatego
               <h2 className="font-heading text-xl text-white uppercase">Filters</h2>
               <button onClick={() => setShowMobileFilters(false)} className="text-[#A1A1AA] hover:text-white" data-testid="close-mobile-filters"><X size={24} /></button>
             </div>
-            <FilterContent />
+            {filterContent}
           </div>
         </div>
       )}
