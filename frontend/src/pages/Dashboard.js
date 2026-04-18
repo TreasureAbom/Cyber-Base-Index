@@ -376,7 +376,7 @@ function CollectionCard({ item, isCollected, onToggle, onAssignClick, storeAccou
         <h3 className="font-heading text-base sm:text-lg text-white uppercase leading-tight truncate" title={item.name}>{item.name}</h3>
         <div className="flex items-center gap-2 flex-wrap">
           <RarityBadge rarity={item.rarity} />
-          {item.acquisition_method && <span className="text-[10px] font-mono text-[#A1A1AA] truncate" title={item.acquisition_method}>{item.acquisition_method}</span>}
+          {item.acquisition_method && !item.acquisition_method.includes('StoreDisco') && <span className="text-[10px] font-mono text-[#A1A1AA] truncate" title={item.acquisition_method}>{item.acquisition_method}</span>}
         </div>
         <span className="font-mono text-xs text-[#00d4ff] uppercase mt-1">{item.category}</span>
       </div>
