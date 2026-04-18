@@ -21,39 +21,39 @@ function EditRow({ item, onSave, onCancel }) {
   });
 
   return (
-    <tr className="border-b border-white/5 bg-[#39FF14]/5">
+    <tr className="border-b border-white/5 bg-[#00d4ff]/5">
       <td className="p-2">
         <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-          className="w-full bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#39FF14] focus:outline-none"
+          className="w-full bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#00d4ff] focus:outline-none"
           data-testid={`edit-name-${item.id}`} />
       </td>
       <td className="p-2">
         <select value={form.rarity} onChange={e => setForm({ ...form, rarity: e.target.value })}
-          className="bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#39FF14] focus:outline-none"
+          className="bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#00d4ff] focus:outline-none"
           data-testid={`edit-rarity-${item.id}`}>
           {RARITY_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
         </select>
       </td>
       <td className="p-2">
         <select value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}
-          className="bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#39FF14] focus:outline-none"
+          className="bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#00d4ff] focus:outline-none"
           data-testid={`edit-source-${item.id}`}>
           {SOURCE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
       </td>
       <td className="p-2">
         <input value={form.acquisition_method} onChange={e => setForm({ ...form, acquisition_method: e.target.value })}
-          className="w-full bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#39FF14] focus:outline-none"
+          className="w-full bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#00d4ff] focus:outline-none"
           placeholder="None" data-testid={`edit-method-${item.id}`} />
       </td>
       <td className="p-2">
         <input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}
-          className="w-full bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#39FF14] focus:outline-none"
+          className="w-full bg-black border border-white/20 text-white font-mono text-xs p-1.5 focus:border-[#00d4ff] focus:outline-none"
           data-testid={`edit-category-${item.id}`} />
       </td>
       <td className="p-2 flex gap-1">
         <button onClick={() => onSave(item.id, form)}
-          className="p-1.5 bg-[#39FF14] text-black hover:bg-[#39FF14]/80 transition-colors"
+          className="p-1.5 bg-[#00d4ff] text-black hover:bg-[#00d4ff]/80 transition-colors"
           data-testid={`save-edit-${item.id}`}><Save size={14} /></button>
         <button onClick={onCancel}
           className="p-1.5 border border-white/20 text-white/60 hover:text-white transition-colors"
@@ -145,7 +145,7 @@ export default function Manage() {
     return (
       <div className="min-h-screen bg-[#050505] grid-pattern noise-bg flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-[#39FF14] border-t-transparent animate-spin mx-auto mb-4" />
+          <div className="w-16 h-16 border-4 border-[#00d4ff] border-t-transparent animate-spin mx-auto mb-4" />
           <p className="font-mono text-[#A1A1AA] uppercase tracking-wider">Loading...</p>
         </div>
       </div>
@@ -153,17 +153,17 @@ export default function Manage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] grid-pattern noise-bg" data-testid="manage-page">
+    <div className="min-h-screen cyber-bg grid-pattern noise-bg scanlines" data-testid="manage-page">
       {/* Header */}
-      <header className="border-b-2 border-white/10 bg-[#111111]/80 backdrop-blur-sm sticky top-0 z-30">
+      <header className="border-b border-[#00d4ff]/15 bg-[#030712]/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/" className="text-[#A1A1AA] hover:text-[#39FF14] transition-colors" data-testid="back-to-dashboard">
+            <Link to="/" className="text-[#A1A1AA] hover:text-[#00d4ff] transition-colors" data-testid="back-to-dashboard">
               <ArrowLeft size={24} />
             </Link>
             <div>
               <h1 className="font-heading text-2xl sm:text-3xl tracking-tight text-white uppercase">
-                Manage <span className="text-[#FF00FF]">Brainrots</span>
+                Manage <span className="text-[#7c3aed]">Brainrots</span>
               </h1>
               <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mt-1">
                 Add, edit, or remove entries
@@ -177,37 +177,37 @@ export default function Manage() {
       <main className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
         {/* Estimated Total + Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div className="bg-[#111111] border-2 border-white/10 p-4" data-testid="estimated-total-card">
+          <div className="bg-[#0f1729] border-2 border-white/10 p-4" data-testid="estimated-total-card">
             <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mb-2">Estimated Total</p>
             {editTotal ? (
               <div className="flex items-center gap-2">
                 <input type="number" value={totalInput} onChange={e => setTotalInput(e.target.value)}
-                  className="w-24 bg-black border-2 border-[#39FF14] text-white font-mono text-xl p-1 focus:outline-none"
+                  className="w-24 bg-black border-2 border-[#00d4ff] text-white font-mono text-xl p-1 focus:outline-none"
                   data-testid="edit-total-input" />
                 <button onClick={handleSaveTotal}
-                  className="p-1.5 bg-[#39FF14] text-black" data-testid="save-total-btn"><Save size={16} /></button>
+                  className="p-1.5 bg-[#00d4ff] text-black" data-testid="save-total-btn"><Save size={16} /></button>
                 <button onClick={() => setEditTotal(false)}
                   className="p-1.5 border border-white/20 text-white/60"><X size={16} /></button>
               </div>
             ) : (
               <div className="flex items-center gap-3">
-                <span className="font-mono text-2xl font-bold text-[#FFFF00]" data-testid="estimated-total-value">
+                <span className="font-mono text-2xl font-bold text-[#facc15]" data-testid="estimated-total-value">
                   {settings.estimated_total}
                 </span>
                 <button onClick={() => setEditTotal(true)}
-                  className="p-1 text-[#A1A1AA] hover:text-[#39FF14] transition-colors" data-testid="edit-total-btn">
+                  className="p-1 text-[#A1A1AA] hover:text-[#00d4ff] transition-colors" data-testid="edit-total-btn">
                   <Pencil size={14} />
                 </button>
               </div>
             )}
           </div>
-          <div className="bg-[#111111] border-2 border-white/10 p-4">
+          <div className="bg-[#0f1729] border-2 border-white/10 p-4">
             <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mb-2">Current Count</p>
-            <p className="font-mono text-2xl font-bold text-[#39FF14]" data-testid="current-count">{brainrots.length}</p>
+            <p className="font-mono text-2xl font-bold text-[#00d4ff]" data-testid="current-count">{brainrots.length}</p>
           </div>
-          <div className="bg-[#111111] border-2 border-white/10 p-4">
+          <div className="bg-[#0f1729] border-2 border-white/10 p-4">
             <p className="font-mono text-xs text-[#A1A1AA] uppercase tracking-wider mb-2">Missing</p>
-            <p className="font-mono text-2xl font-bold text-[#FF00FF]" data-testid="missing-count">
+            <p className="font-mono text-2xl font-bold text-[#7c3aed]" data-testid="missing-count">
               {Math.max(0, (settings.estimated_total || 0) - brainrots.length)}
             </p>
           </div>
@@ -219,14 +219,14 @@ export default function Manage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#A1A1AA]" size={18} />
             <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search brainrots..."
-              className="w-full bg-[#111111] border-2 border-white/20 text-white font-mono text-sm py-3 pl-10 pr-4 focus:outline-none focus:border-[#39FF14] transition-all placeholder:text-white/30"
+              className="w-full bg-[#0f1729] border-2 border-white/20 text-white font-mono text-sm py-3 pl-10 pr-4 focus:outline-none focus:border-[#00d4ff] transition-all placeholder:text-white/30"
               data-testid="manage-search" />
           </div>
           <button onClick={() => setShowAddForm(!showAddForm)}
             className={`px-6 py-3 font-mono uppercase text-sm flex items-center gap-2 border-2 transition-all ${
               showAddForm
-                ? 'bg-[#FF00FF]/10 border-[#FF00FF] text-[#FF00FF]'
-                : 'bg-[#39FF14] border-[#39FF14] text-black hover:shadow-[4px_4px_0px_0px_rgba(57,255,20,0.5)]'
+                ? 'bg-[#7c3aed]/10 border-[#7c3aed] text-[#7c3aed]'
+                : 'bg-[#00d4ff] border-[#00d4ff] text-black hover:shadow-[4px_4px_0px_0px_rgba(57,255,20,0.5)]'
             }`} data-testid="add-brainrot-btn">
             {showAddForm ? <><X size={16} /> Cancel</> : <><Plus size={16} /> Add Brainrot</>}
           </button>
@@ -234,19 +234,19 @@ export default function Manage() {
 
         {/* Add Form */}
         {showAddForm && (
-          <div className="bg-[#111111] border-2 border-[#39FF14] p-4 mb-6" data-testid="add-form">
-            <h3 className="font-mono text-sm text-[#39FF14] uppercase tracking-wider mb-4">New Brainrot</h3>
+          <div className="bg-[#0f1729] border-2 border-[#00d4ff] p-4 mb-6" data-testid="add-form">
+            <h3 className="font-mono text-sm text-[#00d4ff] uppercase tracking-wider mb-4">New Brainrot</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div>
                 <label className="font-mono text-[10px] text-[#A1A1AA] uppercase block mb-1">Name *</label>
                 <input value={addForm.name} onChange={e => setAddForm({ ...addForm, name: e.target.value })}
-                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#39FF14] focus:outline-none"
+                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#00d4ff] focus:outline-none"
                   placeholder="e.g. Tralalero Tralala" data-testid="add-name" />
               </div>
               <div>
                 <label className="font-mono text-[10px] text-[#A1A1AA] uppercase block mb-1">Rarity</label>
                 <select value={addForm.rarity} onChange={e => setAddForm({ ...addForm, rarity: e.target.value })}
-                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#39FF14] focus:outline-none"
+                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#00d4ff] focus:outline-none"
                   data-testid="add-rarity">
                   {RARITY_OPTIONS.map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
@@ -254,7 +254,7 @@ export default function Manage() {
               <div>
                 <label className="font-mono text-[10px] text-[#A1A1AA] uppercase block mb-1">Source</label>
                 <select value={addForm.source} onChange={e => setAddForm({ ...addForm, source: e.target.value })}
-                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#39FF14] focus:outline-none"
+                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#00d4ff] focus:outline-none"
                   data-testid="add-source">
                   {SOURCE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
@@ -262,18 +262,18 @@ export default function Manage() {
               <div>
                 <label className="font-mono text-[10px] text-[#A1A1AA] uppercase block mb-1">Acquisition Method</label>
                 <input value={addForm.acquisition_method} onChange={e => setAddForm({ ...addForm, acquisition_method: e.target.value })}
-                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#39FF14] focus:outline-none"
+                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#00d4ff] focus:outline-none"
                   placeholder="e.g. Lucky Block" data-testid="add-method" />
               </div>
               <div>
                 <label className="font-mono text-[10px] text-[#A1A1AA] uppercase block mb-1">Category (auto if blank)</label>
                 <input value={addForm.category} onChange={e => setAddForm({ ...addForm, category: e.target.value })}
-                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#39FF14] focus:outline-none"
+                  className="w-full bg-black border-2 border-white/20 text-white font-mono text-sm p-2 focus:border-[#00d4ff] focus:outline-none"
                   placeholder="Auto-detect" data-testid="add-category" />
               </div>
               <div className="flex items-end">
                 <button onClick={handleAdd} disabled={!addForm.name.trim()}
-                  className="w-full py-2 font-mono uppercase text-sm bg-[#39FF14] text-black border-2 border-[#39FF14] disabled:opacity-30 disabled:cursor-not-allowed hover:shadow-[4px_4px_0px_0px_rgba(57,255,20,0.5)] transition-all"
+                  className="w-full py-2 font-mono uppercase text-sm bg-[#00d4ff] text-black border-2 border-[#00d4ff] disabled:opacity-30 disabled:cursor-not-allowed hover:shadow-[4px_4px_0px_0px_rgba(57,255,20,0.5)] transition-all"
                   data-testid="submit-add">
                   Add to Collection
                 </button>
@@ -284,18 +284,18 @@ export default function Manage() {
         )}
 
         {/* Brainrot Table */}
-        <div className="bg-[#111111] border-2 border-white/10 overflow-x-auto" data-testid="brainrot-table">
+        <div className="bg-[#0f1729] border-2 border-white/10 overflow-x-auto" data-testid="brainrot-table">
           <table className="w-full">
             <thead>
               <tr className="border-b-2 border-white/10 text-left">
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider">#</th>
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider">Image</th>
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider">Name</th>
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider">Rarity</th>
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider">Source</th>
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider">Method</th>
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider">Category</th>
-                <th className="p-3 font-mono text-xs text-[#FF00FF] uppercase tracking-wider w-24">Actions</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider">#</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider">Image</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider">Name</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider">Rarity</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider">Source</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider">Method</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider">Category</th>
+                <th className="p-3 font-mono text-xs text-[#7c3aed] uppercase tracking-wider w-24">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -323,7 +323,7 @@ export default function Manage() {
                       </span>
                     </td>
                     <td className="p-2">
-                      <span className={`font-mono text-xs ${item.source === 'Obtainable' ? 'text-[#39FF14]' : 'text-[#FF00FF]'}`}>
+                      <span className={`font-mono text-xs ${item.source === 'Obtainable' ? 'text-[#00d4ff]' : 'text-[#7c3aed]'}`}>
                         {item.source}
                       </span>
                     </td>
@@ -331,10 +331,10 @@ export default function Manage() {
                     <td className="p-2 font-mono text-xs text-[#A1A1AA]">{item.category}</td>
                     <td className="p-2 flex gap-1">
                       <button onClick={() => setEditingId(item.id)}
-                        className="p-1.5 border border-white/10 text-[#A1A1AA] hover:text-[#39FF14] hover:border-[#39FF14] transition-colors"
+                        className="p-1.5 border border-white/10 text-[#A1A1AA] hover:text-[#00d4ff] hover:border-[#00d4ff] transition-colors"
                         data-testid={`edit-btn-${item.id}`}><Pencil size={12} /></button>
                       <button onClick={() => handleDelete(item.id, item.name)}
-                        className="p-1.5 border border-white/10 text-[#A1A1AA] hover:text-[#FF00FF] hover:border-[#FF00FF] transition-colors"
+                        className="p-1.5 border border-white/10 text-[#A1A1AA] hover:text-[#7c3aed] hover:border-[#7c3aed] transition-colors"
                         data-testid={`delete-btn-${item.id}`}><Trash2 size={12} /></button>
                     </td>
                   </tr>
