@@ -206,6 +206,15 @@ BRAINROT_IMAGE_MAP = {
     "Skibidi Toilet": "https://static.wikia.nocookie.net/stealabr/images/3/34/Skibidi_toilet.png",
     "Meowl": "https://static.wikia.nocookie.net/stealabr/images/b/b8/Clear_background_clear_meowl_image.png",
     "Strawberry Elephant": "https://static.wikia.nocookie.net/stealabr/images/5/58/Strawberryelephant.png",
+    "Grillini Spyderini": None,
+    "Los Chilis": "https://static.wikia.nocookie.net/stealabr/images/3/38/Los_Chilis.png",
+    "Gym Bros": "https://static.wikia.nocookie.net/stealabr/images/e/e3/Los_Odins.png",
+    "Pretzo Robo": "https://static.wikia.nocookie.net/stealabr/images/6/69/Pretzel-Bot_3000.png",
+    "Robotto Axolotto": None,
+    "Digi Narwhal": "https://static.wikia.nocookie.net/stealabr/images/7/7f/Digi_Narwhal.png",
+    "Tirilikalika Bros": None,
+    "Los Noobinis": "https://static.wikia.nocookie.net/stealabr/images/d/db/Noobinis.png",
+    "Bandito Axolito": "https://static.wikia.nocookie.net/stealabr/images/e/eb/Bandito_Axolito.png",
 }
 
 def get_image_url(brainrot_name):

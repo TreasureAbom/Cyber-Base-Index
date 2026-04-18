@@ -818,6 +818,16 @@ BRAINROT_DATA = [
     {"name": "Skibidi Toilet", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
     {"name": "Meowl", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
     {"name": "Strawberry Elephant", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
+    # Cyber Craft
+    {"name": "Grillini Spyderini", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
+    {"name": "Los Chilis", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
+    {"name": "Gym Bros", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
+    {"name": "Pretzo Robo", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
+    {"name": "Robotto Axolotto", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
+    {"name": "Digi Narwhal", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
+    {"name": "Tirilikalika Bros", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
+    {"name": "Los Noobinis", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "rare"},
+    {"name": "Bandito Axolito", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "rare"},
 ]
 
 def categorize_brainrot(item):
@@ -846,6 +856,8 @@ def categorize_brainrot(item):
         return "Event"
     if "divine" in method_lower or "fuse" in method_lower:
         return "Divine Fuse"
+    if "cyber" in method_lower or "craft" in method_lower:
+        return "Cyber Craft"
     if "ltm" in method_lower:
         return "LTM"
     if "easter" in method_lower:
