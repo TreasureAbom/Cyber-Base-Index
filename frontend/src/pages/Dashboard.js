@@ -76,7 +76,7 @@ function MissingListModal({ brainrots, collectedIds, onClose }) {
       return `[${label}] (${grouped[r].length})\n${names}`;
     }).join('\n\n');
 
-  const fullText = `MISSING OBTAINABLE BRAINROTS (${missing.length})\n${'='.repeat(30)}\n\n${textContent}`;
+  const fullText = `Looking for these in Cyber\n${'='.repeat(30)}\n\n${textContent}`;
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
