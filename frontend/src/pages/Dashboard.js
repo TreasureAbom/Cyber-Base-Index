@@ -60,7 +60,14 @@ function ProgressBar({ collected, total }) {
 
 // Missing List Modal
 function MissingListModal({ brainrots, collectedIds, onClose }) {
-  const missing = brainrots.filter(b => !collectedIds.includes(b.id) && b.source === 'Obtainable');
+  const EXCLUDE_FROM_MISSING = ['og', 'secret'];
+  const EXCLUDE_NAMES = ['Griffin', 'Bunny and Eggy', 'Dragon Cannelloni', 'Hydra Dragon Cannelloni'];
+  const missing = brainrots.filter(b => 
+    !collectedIds.includes(b.id) && 
+    b.source === 'Obtainable' && 
+    !EXCLUDE_NAMES.includes(b.name) &&
+    b.rarity !== 'og'
+  );
   const grouped = {};
   const rarityOrder = ['common', 'rare', 'epic', 'legendary', 'mythic', 'brainrot god', 'secret', 'og'];
   missing.forEach(b => {
