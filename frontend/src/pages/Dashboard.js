@@ -394,7 +394,7 @@ function CollectionCard({ item, isCollected, onToggle, onAssignClick, storeAccou
 // Filter Sidebar
 function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCategories, toggleCategory,
   rarities, selectedRarities, toggleRarity, sourceFilter, setSourceFilter, clearFilters, hasActiveFilters,
-  storeDiscos, capacity, brainrots, onSelectAccount, storeAccountLookup }) {
+  storeDiscos, capacity, brainrots, onSelectAccount, storeAccountLookup, showMissingOnly, setShowMissingOnly }) {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const filterContent = (
@@ -426,6 +426,12 @@ function FilterSidebar({ searchQuery, setSearchQuery, categories, selectedCatego
           </div>
         )}
       </div>
+      <button onClick={() => setShowMissingOnly(!showMissingOnly)}
+        className={`w-full font-mono uppercase text-xs py-2.5 px-3 border transition-all flex items-center justify-center gap-2 ${
+          showMissingOnly ? 'bg-[#facc15]/10 border-[#facc15] text-[#facc15]' : 'bg-transparent border-[#00d4ff]/20 text-[#A1A1AA] hover:border-[#facc15] hover:text-[#facc15]'
+        }`} data-testid="show-missing-btn">
+        <ClipboardList size={14} /> {showMissingOnly ? 'Showing Missing' : 'Show Missing Only'}
+      </button>
       <div>
         <h3 className="text-[#00d4ff] font-mono text-sm tracking-[0.2em] mb-4 uppercase">Status</h3>
         <div className="space-y-2">
@@ -514,6 +520,7 @@ export default function Dashboard() {
   const [assignItem, setAssignItem] = useState(null);
   const [sdFilterAccount, setSdFilterAccount] = useState(null);
   const [estimatedTotal, setEstimatedTotal] = useState(0);
+  const [showMissingOnly, setShowMissingOnly] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [showMissing, setShowMissing] = useState(false);
   const [activities, setActivities] = useState([]);
@@ -624,17 +631,18 @@ export default function Dashboard() {
       if (selectedCategories.length > 0 && !selectedCategories.includes(item.category)) return false;
       if (selectedRarities.length > 0 && !selectedRarities.includes(item.rarity)) return false;
       if (sdFilterAccount) { const acctIds = storeDiscos[sdFilterAccount] || []; if (!acctIds.includes(item.id)) return false; }
+      if (showMissingOnly && collectedIds.includes(item.id)) return false;
       return true;
     });
     // Sort by rarity low to high
     filtered.sort((a, b) => (RARITY_ORDER[a.rarity] || 0) - (RARITY_ORDER[b.rarity] || 0));
     return filtered;
-  }, [brainrots, searchQuery, sourceFilter, selectedCategories, selectedRarities, sdFilterAccount, storeDiscos]);
+  }, [brainrots, searchQuery, sourceFilter, selectedCategories, selectedRarities, sdFilterAccount, storeDiscos, showMissingOnly, collectedIds]);
 
   const toggleCategory = (c) => setSelectedCategories(p => p.includes(c) ? p.filter(x => x !== c) : [...p, c]);
   const toggleRarity = (r) => setSelectedRarities(p => p.includes(r) ? p.filter(x => x !== r) : [...p, r]);
-  const clearFilters = () => { setSearchQuery(''); setSourceFilter('All'); setSelectedCategories([]); setSelectedRarities([]); setSdFilterAccount(null); };
-  const hasActiveFilters = searchQuery || sourceFilter !== 'All' || selectedCategories.length > 0 || selectedRarities.length > 0 || sdFilterAccount;
+  const clearFilters = () => { setSearchQuery(''); setSourceFilter('All'); setSelectedCategories([]); setSelectedRarities([]); setSdFilterAccount(null); setShowMissingOnly(false); };
+  const hasActiveFilters = searchQuery || sourceFilter !== 'All' || selectedCategories.length > 0 || selectedRarities.length > 0 || sdFilterAccount || showMissingOnly;
 
   if (loading) {
     return (
@@ -730,7 +738,8 @@ export default function Dashboard() {
             sourceFilter={sourceFilter} setSourceFilter={setSourceFilter}
             clearFilters={clearFilters} hasActiveFilters={hasActiveFilters}
             storeDiscos={storeDiscos} capacity={sdCapacity} brainrots={brainrots}
-            onSelectAccount={setSdFilterAccount} storeAccountLookup={storeAccountLookup} />
+            onSelectAccount={setSdFilterAccount} storeAccountLookup={storeAccountLookup}
+            showMissingOnly={showMissingOnly} setShowMissingOnly={setShowMissingOnly} />
 
           <div>
             {filteredBrainrots.length === 0 ? (
