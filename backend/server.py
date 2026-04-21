@@ -136,6 +136,18 @@ class SettingsUpdate(BaseModel):
 class ChatMessage(BaseModel):
     message: str
 
+class WalletUpdate(BaseModel):
+    person: str
+    wallets: dict
+
+class PurchaseCreate(BaseModel):
+    buyer: str
+    brainrot_name: str
+    amount: float
+    currency: str = "USD"
+
+CREW_MEMBERS = ["Treasure", "JJ", "Lis", "Brawli", "Zag", "Lunar", "Andi", "Mystic", "Zoe", "Jackson"]
+
 STORE_DISCO_ACCOUNTS = [f"StoreDisco{str(i).zfill(2)}" for i in range(1, 13)]
 STORE_DISCO_CAPACITY = 24
 
@@ -541,6 +553,59 @@ async def get_missing_brainrots(request: Request):
     all_brainrots = await db.brainrots.find({}, {"_id": 0, "id": 1, "name": 1, "rarity": 1}).to_list(500)
     missing = [b for b in all_brainrots if b["id"] not in collected]
     return missing
+
+# Payments / Wallet Routes
+@api_router.get("/payments/wallets")
+async def get_wallets(request: Request):
+    await get_current_user(request)
+    doc = await db.payments.find_one({"_id": "wallets"}, {"_id": 0})
+    if not doc:
+        doc = {"members": {m: {} for m in CREW_MEMBERS}}
+        await db.payments.insert_one({"_id": "wallets", **doc})
+    return doc
+
+@api_router.put("/payments/wallets")
+async def update_wallet(data: WalletUpdate, request: Request):
+    await get_current_user(request)
+    if data.person not in CREW_MEMBERS:
+        raise HTTPException(status_code=400, detail="Unknown crew member")
+    await db.payments.update_one(
+        {"_id": "wallets"},
+        {"$set": {f"members.{data.person}": data.wallets}},
+        upsert=True
+    )
+    doc = await db.payments.find_one({"_id": "wallets"}, {"_id": 0})
+    return doc
+
+@api_router.get("/payments/purchases")
+async def get_purchases(request: Request):
+    await get_current_user(request)
+    purchases = await db.purchases.find({}, {"_id": 0}).sort("timestamp", -1).limit(100).to_list(100)
+    return purchases
+
+@api_router.post("/payments/purchases")
+async def add_purchase(data: PurchaseCreate, request: Request):
+    user = await get_current_user(request)
+    split = round(data.amount / len(CREW_MEMBERS), 2)
+    purchase = {
+        "buyer": data.buyer,
+        "brainrot_name": data.brainrot_name,
+        "amount": data.amount,
+        "currency": data.currency,
+        "split": split,
+        "members": CREW_MEMBERS,
+        "added_by": user.get("name", "Unknown"),
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    await db.purchases.insert_one(purchase)
+    purchase.pop("_id", None)
+    return purchase
+
+@api_router.delete("/payments/purchases/{timestamp}")
+async def delete_purchase(timestamp: str, request: Request):
+    await get_current_user(request)
+    r = await db.purchases.delete_one({"timestamp": timestamp})
+    return {"deleted": r.deleted_count}
 
 # Image proxy to bypass Fandom hotlink protection
 _image_cache = {}

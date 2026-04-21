@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
-import { Search, LogOut, X, Check, Sparkles, HardDrive, ChevronDown, ChevronUp, Settings, MessageSquare, Send, ClipboardList, Bell } from 'lucide-react';
+import { Search, LogOut, X, Check, Sparkles, HardDrive, ChevronDown, ChevronUp, Settings, MessageSquare, Send, ClipboardList, Bell, Wallet } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -691,6 +691,11 @@ export default function Dashboard() {
               className="bg-transparent text-white font-mono uppercase px-3 py-2 border-2 border-[#facc15]/30 hover:border-[#facc15] hover:text-[#facc15] transition-all flex items-center gap-2 text-xs"
               data-testid="manage-link">
               <Settings size={16} /><span className="hidden sm:inline">Manage</span>
+            </Link>
+            <Link to="/payments"
+              className="bg-transparent text-white font-mono uppercase px-3 py-2 border-2 border-[#facc15]/30 hover:border-[#facc15] hover:text-[#facc15] transition-all flex items-center gap-2 text-xs"
+              data-testid="payments-link">
+              <Wallet size={16} /><span className="hidden sm:inline">Payments</span>
             </Link>
             <button onClick={logout}
               className="bg-transparent text-white font-mono uppercase px-3 py-2 border-2 border-[#7c3aed]/30 hover:border-[#7c3aed] hover:text-[#7c3aed] transition-all flex items-center gap-2 text-xs"

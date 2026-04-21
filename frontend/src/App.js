@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Manage from './pages/Manage';
+import Payments from './pages/Payments';
 import './App.css';
 
 // Protected Route Component
@@ -62,11 +63,11 @@ function AppRoutes() {
       />
       <Route
         path="/manage"
-        element={
-          <ProtectedRoute>
-            <Manage />
-          </ProtectedRoute>
-        }
+        element={<ProtectedRoute><Manage /></ProtectedRoute>}
+      />
+      <Route
+        path="/payments"
+        element={<ProtectedRoute><Payments /></ProtectedRoute>}
       />
       <Route
         path="/login"
