@@ -634,8 +634,12 @@ export default function Dashboard() {
       if (showMissingOnly && collectedIds.includes(item.id)) return false;
       return true;
     });
-    // Sort by rarity low to high
-    filtered.sort((a, b) => (RARITY_ORDER[a.rarity] || 0) - (RARITY_ORDER[b.rarity] || 0));
+    // Sort by rarity low to high, then by money/sec low to high within each rarity
+    filtered.sort((a, b) => {
+      const rarityDiff = (RARITY_ORDER[a.rarity] || 0) - (RARITY_ORDER[b.rarity] || 0);
+      if (rarityDiff !== 0) return rarityDiff;
+      return (a.money_per_sec || 0) - (b.money_per_sec || 0);
+    });
     return filtered;
   }, [brainrots, searchQuery, sourceFilter, selectedCategories, selectedRarities, sdFilterAccount, storeDiscos, showMissingOnly, collectedIds]);
 

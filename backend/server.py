@@ -100,6 +100,7 @@ class BrainrotItem(BaseModel):
     category: str
     rarity: str
     image_url: Optional[str] = None
+    money_per_sec: Optional[float] = None
 
 class CollectionToggle(BaseModel):
     brainrot_id: str
