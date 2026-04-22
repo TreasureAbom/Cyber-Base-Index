@@ -900,13 +900,9 @@ BRAINROT_DATA = [
     {"name": "Meowl", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
     {"name": "Strawberry Elephant", "source": "Obtainable", "acquisition_method": None, "rarity": "og"},
     # Cyber Craft
-    {"name": "Grillini Spyderini", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
-    {"name": "Los Chilis", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
     {"name": "Gym Bros", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
     {"name": "Pretzo Robo", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
-    {"name": "Robotto Axolotto", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
     {"name": "Digi Narwhal", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
-    {"name": "Tirilikalika Bros", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "legendary"},
     {"name": "Los Noobinis", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "rare"},
     {"name": "Bandito Axolito", "source": "Obtainable", "acquisition_method": "Cyber Craft", "rarity": "rare"},
     # New from PDF - Common
@@ -974,7 +970,6 @@ BRAINROT_DATA = [
     {"name": "Brr es Teh Patipum", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "legendary"},
     # New from PDF - Mythic
     {"name": "Mummy Ambalabu", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
-    {"name": "Trenoturbo Axolotrico 9000", "source": "Obtainable", "acquisition_method": "Craft Machine", "rarity": "mythic"},
     {"name": "Tartaruga Cisterna", "source": "Obtainable", "acquisition_method": "LTM", "rarity": "mythic"},
     {"name": "Snailenzo", "source": "Unobtainable", "acquisition_method": "Witch Fuse", "rarity": "mythic"},
     {"name": "Lazy Ducky", "source": "Unobtainable", "acquisition_method": "Fuse Machine", "rarity": "mythic"},
