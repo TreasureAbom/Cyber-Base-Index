@@ -134,11 +134,11 @@ body {
 .neon-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  transition: all 0.25s ease;
+  transition: all 0.2s ease;
 }
 .neon-card:hover {
-  border-color: rgba(0, 212, 255, 0.3);
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.08);
+  border-color: rgba(0, 212, 255, 0.2);
+  box-shadow: 0 2px 16px rgba(0, 212, 255, 0.05);
 }
 
 /* Custom inputs */
