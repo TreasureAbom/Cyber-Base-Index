@@ -594,6 +594,7 @@ async def add_purchase(data: PurchaseCreate, request: Request):
         "currency": data.currency,
         "split": split,
         "members": CREW_MEMBERS,
+        "paid": {m: (m == data.buyer) for m in CREW_MEMBERS},
         "added_by": user.get("name", "Unknown"),
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
@@ -606,6 +607,21 @@ async def delete_purchase(timestamp: str, request: Request):
     await get_current_user(request)
     r = await db.purchases.delete_one({"timestamp": timestamp})
     return {"deleted": r.deleted_count}
+
+class TogglePaid(BaseModel):
+    timestamp: str
+    person: str
+
+@api_router.post("/payments/purchases/toggle-paid")
+async def toggle_paid(data: TogglePaid, request: Request):
+    await get_current_user(request)
+    doc = await db.purchases.find_one({"timestamp": data.timestamp})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+    paid = doc.get("paid", {})
+    paid[data.person] = not paid.get(data.person, False)
+    await db.purchases.update_one({"timestamp": data.timestamp}, {"$set": {"paid": paid}})
+    return {"paid": paid}
 
 # Image proxy to bypass Fandom hotlink protection
 _image_cache = {}

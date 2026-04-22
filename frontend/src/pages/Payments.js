@@ -122,6 +122,13 @@ export default function Payments() {
     } catch (e) { console.error(e); }
   };
 
+  const togglePaid = async (timestamp, person) => {
+    try {
+      const { data } = await axios.post(`${API}/payments/purchases/toggle-paid`, { timestamp, person }, { withCredentials: true });
+      setPurchases(prev => prev.map(p => p.timestamp === timestamp ? { ...p, paid: data.paid } : p));
+    } catch (e) { console.error(e); }
+  };
+
   const members = Object.keys(walletData.members || {});
 
   if (loading) {
@@ -280,29 +287,57 @@ export default function Payments() {
                 <p className="font-mono text-xs text-[#A1A1AA]">No purchases logged yet</p>
               </div>
             ) : (
-              purchases.map((p, i) => (
-                <div key={i} className="neon-card p-4 flex flex-col sm:flex-row sm:items-center gap-3" data-testid={`purchase-${i}`}>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-heading text-sm text-[#00d4ff] uppercase">{p.buyer}</span>
-                      <span className="font-mono text-xs text-[#A1A1AA]">bought</span>
-                      <span className="font-mono text-sm text-white font-bold">{p.brainrot_name || 'Unknown'}</span>
+              purchases.map((p, i) => {
+                const paid = p.paid || {};
+                const paidCount = Object.values(paid).filter(Boolean).length;
+                const allPaid = paidCount === (p.members?.length || 10);
+                return (
+                <div key={i} className={`neon-card p-4 ${allPaid ? 'border-green-500/30' : ''}`} data-testid={`purchase-${i}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-heading text-sm text-[#00d4ff] uppercase">{p.buyer}</span>
+                        <span className="font-mono text-xs text-[#A1A1AA]">bought</span>
+                        <span className="font-mono text-sm text-white font-bold">{p.brainrot_name || 'Unknown'}</span>
+                      </div>
+                      <div className="flex items-center gap-4 mt-1">
+                        <span className="font-mono text-xs text-[#facc15]">Total: {p.amount} {p.currency}</span>
+                        <span className="font-mono text-xs text-[#A1A1AA]">Each: <span className="text-white">{p.split} {p.currency}</span></span>
+                        <span className="font-mono text-[10px] text-[#A1A1AA]/50">
+                          {new Date(p.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                        </span>
+                        <span className={`font-mono text-[10px] ${allPaid ? 'text-green-400' : 'text-[#facc15]'}`}>
+                          {paidCount}/{p.members?.length || 10} paid
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4 mt-1">
-                      <span className="font-mono text-xs text-[#facc15]">Total: {p.amount} {p.currency}</span>
-                      <span className="font-mono text-xs text-[#A1A1AA]">Each owes: <span className="text-white">{p.split} {p.currency}</span></span>
-                      <span className="font-mono text-[10px] text-[#A1A1AA]/50">
-                        {new Date(p.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' })}
-                      </span>
-                    </div>
+                    <button onClick={() => deletePurchase(p.timestamp)}
+                      className="p-1.5 text-[#A1A1AA] hover:text-red-400 transition-colors shrink-0"
+                      data-testid={`delete-purchase-${i}`}>
+                      <Trash2 size={14} />
+                    </button>
                   </div>
-                  <button onClick={() => deletePurchase(p.timestamp)}
-                    className="p-1.5 text-[#A1A1AA] hover:text-red-400 transition-colors shrink-0"
-                    data-testid={`delete-purchase-${i}`}>
-                    <Trash2 size={14} />
-                  </button>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                    {(p.members || members).map(m => {
+                      const hasPaid = paid[m] || false;
+                      return (
+                        <button key={m} onClick={() => togglePaid(p.timestamp, m)}
+                          className={`flex items-center gap-1.5 px-2 py-1.5 text-left transition-all ${
+                            hasPaid ? 'bg-green-500/10 border border-green-500/30' : 'bg-white/[0.02] border border-white/5 hover:border-white/15'
+                          }`} data-testid={`paid-${i}-${m}`}>
+                          <div className={`w-4 h-4 border flex items-center justify-center shrink-0 ${
+                            hasPaid ? 'border-green-400 bg-green-400' : 'border-[#A1A1AA]/30'
+                          }`}>
+                            {hasPaid && <Check size={10} className="text-black" />}
+                          </div>
+                          <span className={`font-mono text-[10px] truncate ${hasPaid ? 'text-green-400' : 'text-[#A1A1AA]'}`}>{m}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>
