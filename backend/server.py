@@ -149,7 +149,7 @@ class PurchaseCreate(BaseModel):
 
 CREW_MEMBERS = ["Treasure", "JJ", "Lis", "Brawli", "Zag", "Lunar", "Andi", "Mystic", "Zoe", "Jackson"]
 
-STORE_DISCO_ACCOUNTS = [f"StoreDisco{str(i).zfill(2)}" for i in range(0, 13)]
+STORE_DISCO_ACCOUNTS = [f"StoreDisco{str(i).zfill(2)}" for i in range(1, 13)] + ["StoreDisco00"]
 STORE_DISCO_CAPACITY = 24
 
 # Create FastAPI app
